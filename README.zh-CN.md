@@ -4,9 +4,9 @@
 
 **美股跨资产数据看板 · 在本地跟踪美元流动性、期权、信用利差、指数估值与市场仓位**
 
-[English](README.md) · [快速启动](#快速启动) · [界面图集](docs/gallery.md) · [数据源配置](docs/installation.md#data-configuration) · [计算方法](docs/methodology.md) · [API](docs/api.md) · [MCP](docs/mcp.md)
+[English](README.md) · [客户端下载](#桌面客户端下载) · [快速启动](#快速启动) · [界面图集](docs/gallery.md) · [数据源配置](docs/installation.md#data-configuration) · [计算方法](docs/methodology.md) · [API](docs/api.md) · [MCP](docs/mcp.md)
 
-[![v0.1.0](https://img.shields.io/badge/version-v0.1.0-087f8c)](CHANGELOG.md)
+[![v0.1.0](https://img.shields.io/badge/version-v0.1.0-087f8c)](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/tag/v0.1.0)
 [![CI](https://github.com/imba-zzc/us-cross-asset-market-monitor/actions/workflows/ci.yml/badge.svg)](https://github.com/imba-zzc/us-cross-asset-market-monitor/actions/workflows/ci.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-208778)](LICENSE)
 ![Python 3.13](https://img.shields.io/badge/Python-3.13-3572a5)
@@ -18,6 +18,21 @@
 
 看板支持浏览器、Windows x64 和 Apple Silicon Mac，可切换中英文与深浅色主题。
 
+## 桌面客户端下载
+
+| 平台 | 下载 | 校验 | 安装方法 |
+|---|---|---|---|
+| Windows x64 | **[便携版 ZIP](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/download/v0.1.0/USQuantTerminal-v0.1.0-windows-x64.zip)** | [SHA-256](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/download/v0.1.0/SHA256.txt) | 完整解压后运行 `USQuantTerminal.exe`，需要 Microsoft Edge WebView2。 |
+| macOS 15 及以上 · Apple Silicon | **[安装镜像 DMG](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/download/v0.1.0/USQuantTerminal-v0.1.0-macos-arm64.dmg)** | [SHA-256](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/download/v0.1.0/SHA256-macos-arm64.txt) | 打开镜像，将 `USQuantTerminal.app` 拖入「应用程序」。 |
+
+两款客户端均内置运行环境。打开下载文件前请先核对校验值。Windows 版未签名，Mac 版仅有 ad-hoc 签名，未经 Apple 公证，可能被 Gatekeeper 拦截。
+
+[v0.1.0 发布说明](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/tag/v0.1.0) · [Windows 校验步骤](docs/installation.md#windows-desktop) · [Mac 安装说明](docs/macos.md#安装和首次使用) · [Mac 验证报告](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/download/v0.1.0/verification-macos-arm64.json)
+
+首次使用可在「数据总览」点击 **体验期权内存 Demo**，无需行情账号或密钥。
+
+## 界面预览
+
 | 期权偏度雷达 | 流动性、波动率与信用利差对比 |
 |:---:|:---:|
 | [![期权演示，IV 和 Delta 均为本地估算](docs/assets/radar-zh.png)](docs/assets/radar-zh.png) | [![使用合成测试数据的三支柱联动总览](docs/assets/synthesis.png)](docs/assets/synthesis.png) |
@@ -26,7 +41,7 @@
 
 ## 快速启动
 
-准备好 **Python 3.13、Node.js 22 和 npm**。首次安装需要联网下载依赖。体验期权演示无需行情账户、密钥或 `.env` 文件。
+从源码启动需要 **Python 3.13、Node.js 22 和 npm**。首次安装需要联网下载依赖。体验期权演示无需行情账户、密钥或 `.env` 文件。
 
 ```sh
 git clone https://github.com/imba-zzc/us-cross-asset-market-monitor.git

@@ -4,9 +4,9 @@
 
 **Track US dollar liquidity, options, credit, index valuations and positioning on one local dashboard.**
 
-[简体中文](README.zh-CN.md) · [Quick start](#quick-start) · [Gallery](docs/gallery.md) · [Data sources](docs/installation.md#data-configuration) · [Methods](docs/methodology.md) · [API](docs/api.md) · [MCP](docs/mcp.md)
+[简体中文](README.zh-CN.md) · [Downloads](#desktop-downloads) · [Quick start](#quick-start) · [Gallery](docs/gallery.md) · [Data sources](docs/installation.md#data-configuration) · [Methods](docs/methodology.md) · [API](docs/api.md) · [MCP](docs/mcp.md)
 
-[![v0.1.0](https://img.shields.io/badge/version-v0.1.0-087f8c)](CHANGELOG.md)
+[![v0.1.0](https://img.shields.io/badge/version-v0.1.0-087f8c)](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/tag/v0.1.0)
 [![CI](https://github.com/imba-zzc/us-cross-asset-market-monitor/actions/workflows/ci.yml/badge.svg)](https://github.com/imba-zzc/us-cross-asset-market-monitor/actions/workflows/ci.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-208778)](LICENSE)
 ![Python 3.13](https://img.shields.io/badge/Python-3.13-3572a5)
@@ -18,6 +18,21 @@ When a stock’s put skew rises, did its five-year credit spread also widen? Sta
 
 Run the dashboard in a browser, on Windows x64 or on an Apple Silicon Mac. The interface supports English and Simplified Chinese, with light and dark themes.
 
+## Desktop downloads
+
+| Platform | Download | Verify | Installation |
+|---|---|---|---|
+| Windows x64 | **[Portable ZIP](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/download/v0.1.0/USQuantTerminal-v0.1.0-windows-x64.zip)** | [SHA-256](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/download/v0.1.0/SHA256.txt) | Extract the entire folder and run `USQuantTerminal.exe`. Requires Microsoft Edge WebView2. |
+| macOS 15+ · Apple Silicon | **[DMG](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/download/v0.1.0/USQuantTerminal-v0.1.0-macos-arm64.dmg)** | [SHA-256](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/download/v0.1.0/SHA256-macos-arm64.txt) | Open the image and drag `USQuantTerminal.app` to Applications. |
+
+Both packages include the runtime. Verify the checksum before opening the download. The Windows app is unsigned. The Mac app uses an ad-hoc signature without Apple notarization, so Gatekeeper may block it.
+
+[v0.1.0 release notes](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/tag/v0.1.0) · [Windows verification](docs/installation.md#windows-desktop) · [Mac installation](docs/macos.md#install-and-run) · [Mac verification report](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/download/v0.1.0/verification-macos-arm64.json)
+
+To try the app without credentials, select **EN → Overview → Try in-memory options demo**.
+
+## Preview
+
 | Options · skew radar | Cross-Asset · liquidity, volatility and credit |
 |:---:|:---:|
 | [![Options demo with local IV and Delta estimates](docs/assets/radar.png)](docs/assets/radar.png) | [![Three market indicators on synthetic test data](docs/assets/synthesis.png)](docs/assets/synthesis.png) |
@@ -26,7 +41,7 @@ Run the dashboard in a browser, on Windows x64 or on an Apple Silicon Mac. The i
 
 ## Quick start
 
-Use **Python 3.13**, **Node.js 22** and npm. The first installation downloads dependencies. The options demo needs no market account, keys or `.env` file.
+To run from source, use **Python 3.13**, **Node.js 22** and npm. The first installation downloads dependencies. The options demo needs no market account, keys or `.env` file.
 
 ```sh
 git clone https://github.com/imba-zzc/us-cross-asset-market-monitor.git
