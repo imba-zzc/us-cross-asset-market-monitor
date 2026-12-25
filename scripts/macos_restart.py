@@ -120,7 +120,17 @@ def restart(app, root, version):
                     api(port, "refresh", {"force_mock": True}, method="POST")
                 running = NSRunningApplication.runningApplicationWithProcessIdentifier_(proc.pid)
                 require(running and running.terminate(), "Cocoa termination request")
-                require(proc.wait(timeout=35) == 0, "Cocoa quit failed")
+                try:
+                    status = proc.wait(timeout=35)
+                except subprocess.TimeoutExpired as exc:
+                    with socket.socket() as probe:
+                        probe.settimeout(1)
+                        listening = probe.connect_ex(("127.0.0.1", port)) == 0
+                    raise RuntimeError(
+                        f"Cocoa quit timed out on launch {run + 1}, "
+                        f"listening={listening}, discovery={record.exists()}"
+                    ) from exc
+                require(status == 0, "Cocoa quit failed")
                 check_closed(port)
                 require(not record.exists(), "discovery left behind")
                 try:

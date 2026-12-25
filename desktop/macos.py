@@ -203,12 +203,23 @@ def run(runtime, paths, args, report, title, splash):
                 WebKit.WKNavigationResponsePolicyAllow if allowed else WebKit.WKNavigationResponsePolicyCancel
             )
 
+    def close_for_quit():
+        if closed.is_set():
+            return
+        window.native.performClose_(None)
+        # pywebview calls NSApp.stop_ when the last window closes. In a deferred
+        # callback the event loop can still be waiting for its next input event.
+        wake = AppKit.NSEvent.otherEventWithType_location_modifierFlags_timestamp_windowNumber_context_subtype_data1_data2_(
+            AppKit.NSEventTypeApplicationDefined, (0, 0), 0, 0, 0, None, 0, 0, 0
+        )
+        BrowserView.app.postEvent_atStart_(wake, True)
+
     class TerminalAppDelegate(BrowserView.AppDelegate):
         def applicationShouldTerminate_(self, app):
             # NSApp.terminate would exit before Python's finally blocks run.
             if window.native.attachedSheet():
                 window.native.attachedSheet().cancel_(None)
-            AppHelper.callAfter(window.native.performClose_, None)
+            AppHelper.callAfter(close_for_quit)
             return AppKit.NSTerminateCancel
 
         def applicationShouldHandleReopen_hasVisibleWindows_(self, app, visible):
