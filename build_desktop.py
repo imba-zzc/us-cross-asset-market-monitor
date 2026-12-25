@@ -1,12 +1,12 @@
 """
 Build script to package the US Cross-Asset Market Monitor (美股跨资产数据看板)
-into a standalone Windows desktop application (dist/USQuantTerminal/USQuantTerminal.exe).
+into a standalone Windows desktop application (dist/USCrossAssetMarketMonitor/USCrossAssetMarketMonitor.exe).
 
 Steps:
   1. Export the Next.js frontend statically to frontend/out/
   2. Package Python backend + static frontend + native WebView2 GUI with PyInstaller (--windowed)
-  3. Copy editable config/ defaults and .env.example (never .env secrets) into dist/USQuantTerminal/
-  4. Create Desktop and project-root one-click shortcuts pointing to USQuantTerminal.exe
+  3. Copy editable config/ defaults and .env.example (never .env secrets) into dist/USCrossAssetMarketMonitor/
+  4. Create Desktop and project-root one-click shortcuts pointing to USCrossAssetMarketMonitor.exe
 """
 from __future__ import annotations
 
@@ -19,14 +19,16 @@ import subprocess
 import sys
 from pathlib import Path
 
+from desktop.paths import NAME, windows_executable
+
 BASE_DIR = Path(__file__).resolve().parent
 FRONTEND_DIR = BASE_DIR / "frontend"
 FRONTEND_OUT = FRONTEND_DIR / "out"
 BACKEND_DIR = BASE_DIR / "backend"
 CONFIG_DIR = BASE_DIR / "config"
 ICON_FILE = BASE_DIR / "app_icon.ico"
-DIST_APP_DIR = BASE_DIR / "dist" / "USQuantTerminal"
-EXE_PATH = DIST_APP_DIR / "USQuantTerminal.exe"
+EXE_PATH = windows_executable(BASE_DIR)
+DIST_APP_DIR = EXE_PATH.parent
 
 PUBLIC_CONFIG = (
     "cds_entities.json", "iv_ranges.json", "skew_ranges.json",
@@ -148,8 +150,8 @@ def write_windows_version(target: Path) -> None:
     StringFileInfo([StringTable('040904B0', [
       StringStruct('FileDescription', 'US Cross-Asset Market Monitor'),
       StringStruct('FileVersion', '{version}'),
-      StringStruct('InternalName', 'USQuantTerminal'),
-      StringStruct('OriginalFilename', 'USQuantTerminal.exe'),
+      StringStruct('InternalName', '{NAME}'),
+      StringStruct('OriginalFilename', '{EXE_PATH.name}'),
       StringStruct('ProductName', 'US Cross-Asset Market Monitor'),
       StringStruct('ProductVersion', '{version}')
     ])]),
@@ -170,7 +172,7 @@ def build_pyinstaller_bundle(public_config: Path) -> None:
         "--noconfirm",
         "--clean",
         "--name",
-        "USQuantTerminal",
+        NAME,
         "--icon",
         str(ICON_FILE),
         "--paths",
@@ -218,7 +220,7 @@ def build_pyinstaller_bundle(public_config: Path) -> None:
 
 
 def finalize_dist_folder() -> None:
-    print("\n[3/4] Copying portable configuration templates into dist/USQuantTerminal...")
+    print(f"\n[3/4] Copying portable configuration templates into dist/{NAME}...")
     dist_config = DIST_APP_DIR / "config"
     copy_public_defaults(CONFIG_DIR, dist_config)
     shutil.copyfile(BASE_DIR / "LICENSE", DIST_APP_DIR / "LICENSE")
@@ -229,15 +231,15 @@ def finalize_dist_folder() -> None:
 
     readme_txt = DIST_APP_DIR / "README_DESKTOP.txt"
     readme_txt.write_text(
-        f"USQuantTerminal v{package_version()} | Windows x64\n"
+        f"{NAME} v{package_version()} | Windows x64\n"
         "美股跨资产数据看板 | US Cross-Asset Market Monitor (Desktop Edition)\n"
         "====================================================================\n\n"
         "首页汇总流动性、期权、信用、估值和仓位数据。在「跨资产对比」中查看日历、数据健康和扩展工具。\n\n"
         "默认仅加载本地缓存。在 .env 设置 AUTO_SYNC_ON_OPEN=true 可启用后台更新。\n"
         "期权行情为 THETADATA FREE EOD · 1-DAY DELAYED，IV 与 Delta 由本地 BSM 模型推算。\n\n"
-        "1. 直接双击 USQuantTerminal.exe 即可弹出独立桌面看板（无需终端窗口、无需手动打开浏览器）。\n"
+        f"1. 直接双击 {EXE_PATH.name} 即可弹出独立桌面看板（无需终端窗口、无需手动打开浏览器）。\n"
         "2. 在当前项目目录内运行时，程序自动共享项目根目录的 data/options_skew.db、.env 和 config/。\n"
-        "3. 如需复制到其他 Windows 电脑独立运行，可将整个 USQuantTerminal 文件夹拷贝过去：\n"
+        f"3. 如需复制到其他 Windows 电脑独立运行，可将整个 {NAME} 文件夹拷贝过去：\n"
         "   - 将 .env.example 复制为 .env 并填入 ThetaData 凭据（或在面板中开启演示模式浏览示例数据）。\n"
         "   - 数据库和缓存会自动保存在本文件夹的 data/ 子目录中。\n",
         encoding="utf-8",

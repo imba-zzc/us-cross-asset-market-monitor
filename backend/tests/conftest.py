@@ -18,8 +18,9 @@ def _offline(event, args):
 
 sys.addaudithook(_offline)
 
-# Ensure backend root is in sys.path
+# Include the desktop build tools and the backend when running individual test files.
 backend_dir = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(backend_dir.parent))
 sys.path.insert(0, str(backend_dir))
 
 # TestClient also runs lifespan/init_db outside the get_db dependency override.

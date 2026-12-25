@@ -1,7 +1,7 @@
 """
 US Cross-Asset Market Monitor (美股跨资产数据看板) - Windowless Desktop Launcher (.pyw)
 
-If the packaged standalone executable (dist/USQuantTerminal/USQuantTerminal.exe)
+If the packaged standalone executable (dist/USCrossAssetMarketMonitor/USCrossAssetMarketMonitor.exe)
 exists, launches it directly with zero terminal windows. Otherwise runs desktop_app.py
 in-process with the embedded backend and native WebView2 window.
 """
@@ -12,8 +12,10 @@ import subprocess
 import sys
 from pathlib import Path
 
+from desktop.paths import windows_executable
+
 BASE_DIR = Path(__file__).resolve().parent
-PACKAGED_EXE = BASE_DIR / "dist" / "USQuantTerminal" / "USQuantTerminal.exe"
+PACKAGED_EXE = windows_executable(BASE_DIR)
 
 
 def main() -> int:

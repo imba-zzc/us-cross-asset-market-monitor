@@ -7,7 +7,13 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
-NAME = "USQuantTerminal"
+NAME = "USCrossAssetMarketMonitor"
+# Keep the persistent user profile independent of the executable filename.
+MAC_PROFILE = "USQuantTerminal"
+
+
+def windows_executable(base: Path) -> Path:
+    return base / "dist" / NAME / f"{NAME}.exe"
 
 
 @dataclass(frozen=True)
@@ -22,7 +28,11 @@ class MacPaths:
             root = Path(override.strip()).expanduser().resolve()
             return cls(root, root / "logs", root / "cache")
         library = home / "Library"
-        return cls(library / "Application Support" / NAME, library / "Logs" / NAME, library / "Caches" / NAME)
+        return cls(
+            library / "Application Support" / MAC_PROFILE,
+            library / "Logs" / MAC_PROFILE,
+            library / "Caches" / MAC_PROFILE,
+        )
 
     @property
     def run(self):

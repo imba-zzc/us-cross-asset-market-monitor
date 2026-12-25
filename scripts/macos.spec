@@ -8,7 +8,7 @@ root = Path(SPECPATH).parent
 stage = Path(os.environ["UQT_STAGE"])
 version = os.environ["UQT_VERSION"]
 identity = os.environ.get("UQT_SIGN_IDENTITY")
-name = "USQuantTerminal"
+name = os.environ["UQT_APP_NAME"]
 datas = [(str(stage / "frontend" / "out"), "frontend_dist"),
          (str(stage / "config"), "config"), (str(root / "LICENSE"), ".")]
 for package in ("certifi", "tzdata"):

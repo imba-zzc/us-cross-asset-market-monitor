@@ -1,6 +1,6 @@
 """
 Create Windows shortcuts for the packaged US Cross-Asset Market Monitor (美股跨资产数据看板).
-Prefers the standalone packaged executable (dist/USQuantTerminal/USQuantTerminal.exe)
+Prefers the standalone packaged executable (dist/USCrossAssetMarketMonitor/USCrossAssetMarketMonitor.exe)
 so clicking launches the native desktop terminal directly with zero terminal windows.
 """
 from __future__ import annotations
@@ -8,6 +8,8 @@ from __future__ import annotations
 import subprocess
 import sys
 from pathlib import Path
+
+from desktop.paths import windows_executable
 
 
 def _create_lnk(
@@ -43,7 +45,7 @@ def _create_lnk(
 def create_shortcuts(base_dir: Path | None = None) -> tuple[Path, Path]:
     base_dir = (base_dir or Path(__file__).resolve().parent).resolve()
     icon_file = base_dir / "app_icon.ico"
-    packaged_exe = base_dir / "dist" / "USQuantTerminal" / "USQuantTerminal.exe"
+    packaged_exe = windows_executable(base_dir)
 
     if packaged_exe.is_file():
         target = packaged_exe

@@ -22,8 +22,8 @@
 
 | 平台 | 下载 | 校验 | 安装方法 |
 |---|---|---|---|
-| Windows x64 | **[便携版 ZIP](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/download/v0.1.0/USQuantTerminal-v0.1.0-windows-x64.zip)** | [SHA-256](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/download/v0.1.0/SHA256.txt) | 完整解压后运行 `USQuantTerminal.exe`，需要 Microsoft Edge WebView2。 |
-| macOS 15 及以上 · Apple Silicon | **[安装镜像 DMG](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/download/v0.1.0/USQuantTerminal-v0.1.0-macos-arm64.dmg)** | [SHA-256](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/download/v0.1.0/SHA256-macos-arm64.txt) | 打开镜像，将 `USQuantTerminal.app` 拖入「应用程序」。 |
+| Windows x64 | **[便携版 ZIP](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/download/v0.1.0/USCrossAssetMarketMonitor-v0.1.0-windows-x64.zip)** | [SHA-256](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/download/v0.1.0/SHA256.txt) | 完整解压后运行 `USCrossAssetMarketMonitor.exe`，需要 Microsoft Edge WebView2。 |
+| macOS 15 及以上 · Apple Silicon | **[安装镜像 DMG](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/download/v0.1.0/USCrossAssetMarketMonitor-v0.1.0-macos-arm64.dmg)** | [SHA-256](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/download/v0.1.0/SHA256-macos-arm64.txt) | 打开镜像，将 `USCrossAssetMarketMonitor.app` 拖入「应用程序」。 |
 
 两款客户端均内置运行环境。打开下载文件前请先核对校验值。Windows 版未签名，Mac 版仅有 ad-hoc 签名，未经 Apple 公证，可能被 Gatekeeper 拦截。
 

@@ -177,7 +177,12 @@ def build_app(stage, release, identity=None):
     build_frontend(stage)
     make_icon(stage)
     env = environment()
-    env.update(UQT_VERSION=release, UQT_STAGE=str(stage), PYINSTALLER_CONFIG_DIR=str(stage / "cache"))
+    env.update(
+        UQT_VERSION=release,
+        UQT_APP_NAME=NAME,
+        UQT_STAGE=str(stage),
+        PYINSTALLER_CONFIG_DIR=str(stage / "cache"),
+    )
     if identity:
         env["UQT_SIGN_IDENTITY"] = identity
     subprocess.run(

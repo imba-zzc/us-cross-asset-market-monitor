@@ -27,8 +27,12 @@ def test_release_versions_agree(api_client, tmp_path):
     spec = importlib.util.spec_from_file_location("build_desktop", ROOT / "build_desktop.py")
     build = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(build)
+    expected_name = "USCrossAssetMarketMonitor"
+    assert build.EXE_PATH == ROOT / "dist" / expected_name / f"{expected_name}.exe"
     metadata = tmp_path / "version-info.txt"
     build.write_windows_version(metadata)
     resource = metadata.read_text(encoding="utf-8")
+    assert f"StringStruct('InternalName', '{expected_name}')" in resource
+    assert f"StringStruct('OriginalFilename', '{expected_name}.exe')" in resource
     for key in ("FileVersion", "ProductVersion"):
         assert f"StringStruct('{key}', '{__version__}')" in resource

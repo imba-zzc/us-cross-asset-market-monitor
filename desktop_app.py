@@ -30,7 +30,6 @@ import time
 from pathlib import Path
 from typing import Optional
 
-APP_NAME = "USQuantTerminal"
 APP_TITLE = "美股跨资产数据看板 | US Cross-Asset Market Monitor"
 PREFERRED_PORTS = list(range(18420, 18431))
 

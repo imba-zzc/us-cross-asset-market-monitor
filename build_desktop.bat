@@ -11,5 +11,5 @@ if errorlevel 1 (
     exit /b 1
 )
 echo.
-echo 打包完成！可直接双击桌面「美股跨资产数据看板」或 dist\USQuantTerminal\USQuantTerminal.exe 启动看板。
+echo 打包完成！可直接双击桌面「美股跨资产数据看板」或 dist\USCrossAssetMarketMonitor\USCrossAssetMarketMonitor.exe 启动看板。
 pause

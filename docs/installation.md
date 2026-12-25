@@ -57,12 +57,12 @@ Mac 用户请按[中文安装与升级说明](macos.md)核验镜像并拖入「�
 Download the Windows x64 ZIP and `SHA256.txt` from [GitHub Releases](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/tag/v0.1.0). With the portable ZIP and `SHA256.txt` in the same folder, run these PowerShell commands before extracting the portable ZIP.
 
 ```powershell
-$archive = "USQuantTerminal-v0.1.0-windows-x64.zip"
+$archive = "USCrossAssetMarketMonitor-v0.1.0-windows-x64.zip"
 $expected = ((Get-Content -LiteralPath SHA256.txt -Raw) -split '\s+')[0]
 if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $expected) { throw "Checksum mismatch" }
 ```
 
-Extract the entire archive into a new directory and open `USQuantTerminal.exe` inside the `USQuantTerminal` folder. Keep previous versions and local data separate. A matching checksum confirms the file matches the release. This build is unsigned and uses Edge WebView2 for the desktop window.
+Extract the entire archive into a new directory and open `USCrossAssetMarketMonitor.exe` inside the `USCrossAssetMarketMonitor` folder. Keep previous versions and local data separate. A matching checksum confirms the file matches the release. This build is unsigned and uses Edge WebView2 for the desktop window.
 
 ### Build from source
 
@@ -75,7 +75,7 @@ npm ci --prefix frontend
 .\.venv\Scripts\python.exe build_desktop.py --no-shortcuts
 ~~~
 
-Launch **dist/USQuantTerminal/USQuantTerminal.exe**. The entire folder is required. This is an unsigned local build. When launched inside a source checkout it can share local state with that checkout. Distribute a fresh build before first launch, never a folder you have used. The manual **Windows desktop** workflow builds a portable ZIP and checksum on a clean runner, then extracts the archive and checks startup in a separate directory. Only an explicit publish run on the main branch can create a release.
+Launch **dist/USCrossAssetMarketMonitor/USCrossAssetMarketMonitor.exe**. The entire folder is required. This is an unsigned local build. When launched inside a source checkout it can share local state with that checkout. Distribute a fresh build before first launch, never a folder you have used. The manual **Windows desktop** workflow builds a portable ZIP and checksum on a clean runner, then extracts the archive and checks startup in a separate directory. Only an explicit publish run on the main branch can create a release.
 
 ## Troubleshooting
 

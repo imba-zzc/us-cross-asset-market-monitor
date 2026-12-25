@@ -9,6 +9,7 @@ import threading
 from pathlib import Path
 
 from .exports import download, navigation
+from .paths import MAC_PROFILE
 from .preferences import Preferences
 
 RECOVERY = (
@@ -16,7 +17,7 @@ RECOVERY = (
     "如端口不可用，请关闭冲突的本地服务后重试。\n"
     "Local engine unavailable. Check storage permissions, disk space, logs and loopback access. "
     "Back up settings and SQLite before repair.\n"
-    "~/Library/Application Support/USQuantTerminal/\n~/Library/Logs/USQuantTerminal/"
+    f"~/Library/Application Support/{MAC_PROFILE}/\n~/Library/Logs/{MAC_PROFILE}/"
 )
 FRONTEND = (
     "缺少界面文件，请重新安装。源码调试请执行以下命令。\n"
@@ -29,7 +30,7 @@ def alert(message):
     import AppKit
 
     panel = AppKit.NSAlert.alloc().init()
-    panel.setMessageText_("USQuantTerminal")
+    panel.setMessageText_("US Cross-Asset Market Monitor")
     panel.setInformativeText_(message)
     panel.runModal()
 

@@ -23,6 +23,7 @@ from app.services.desktop_notifications import deliver
 
 
 def test_paths_and_macos_config(tmp_path, monkeypatch):
+    assert build_macos.NAME == "USCrossAssetMarketMonitor"
     home = tmp_path / "中文 用户"
     primary = MacPaths.resolve(home)
     assert primary.root == home / "Library/Application Support/USQuantTerminal"
@@ -74,7 +75,7 @@ def test_frozen_paths_ignore_repo(tmp_path, monkeypatch):
     root = tmp_path / "support"
     (root / "config").mkdir(parents=True)
     monkeypatch.setattr(config, "MAC_DESKTOP", True)
-    monkeypatch.setattr(sys, "executable", str(exe_dir / "USQuantTerminal"))
+    monkeypatch.setattr(sys, "executable", str(exe_dir / "USCrossAssetMarketMonitor"))
     monkeypatch.setattr(sys, "frozen", True, raising=False)
     monkeypatch.setattr(sys, "_MEIPASS", str(bundle), raising=False)
     monkeypatch.setenv("APP_ROOT_DIR", str(root))

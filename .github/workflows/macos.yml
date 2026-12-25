@@ -81,10 +81,10 @@ jobs:
           PY
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: USQuantTerminal-v${{ env.VERSION }}-macos-arm64
+          name: USCrossAssetMarketMonitor-v${{ env.VERSION }}-macos-arm64
           if-no-files-found: error
           compression-level: 0
           path: |
-            dist/macos/USQuantTerminal-v${{ env.VERSION }}-macos-arm64.dmg
+            dist/macos/USCrossAssetMarketMonitor-v${{ env.VERSION }}-macos-arm64.dmg
             dist/macos/SHA256-macos-arm64.txt
             dist/macos/verification-macos-arm64.json

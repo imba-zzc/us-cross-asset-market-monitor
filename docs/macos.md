@@ -11,7 +11,7 @@
 **默认构建仅供测试，未使用 Developer ID 签名，未公证。** 本机生成的副本可启动，下载后的副本可能被 Gatekeeper 拒绝。遇到系统拦截请停止安装，向维护者索取已签名、公证且来源可信的版本。请保留系统安全设置。
 
 1. 从可信构建取得同一批次的 DMG、`SHA256-macos-arm64.txt` 和 `verification-macos-arm64.json`，放在同一文件夹。在该目录执行 `shasum -a 256 -c SHA256-macos-arm64.txt`，确认显示 `OK`。摘要只能核对文件内容，仍需核实来源。
-2. 双击 DMG，将 `USQuantTerminal.app` 拖至 `Applications`，推出磁盘映像。打开「应用程序」中的客户端。正常使用无需安装 Python、Node、Homebrew、浏览器或额外运行库。
+2. 双击 DMG，将 `USCrossAssetMarketMonitor.app` 拖至 `Applications`，推出磁盘映像。打开「应用程序」中的客户端。正常使用无需安装 Python、Node、Homebrew、浏览器或额外运行库。
 3. 在「数据总览」点击「体验期权内存 Demo」，或进入「期权波动率」切换「演示」开关，无需凭据。确认出现 **DEMO DATA**，打开 NVDA，在 25 Delta 两翼明细中分别展开来源报价。Demo 在内存中计算，不写入历史行情。数据总览及其他模块首次无数据时显示空状态或 N/A，真实的零值会保留。
 4. 使用 ⌘K 搜索、Esc 收起、⌘R 刷新。应用菜单可打开数据或日志文件夹。「编辑」提供剪切、复制、粘贴与全选。「显示」菜单或绿色按钮控制全屏。红色按钮、⌘W 和 ⌘Q 都会关闭单窗口和本机引擎。连续打开同一用户根仅激活已有实例。
 5. 点击各页 CSV 或每日数据简报的 Markdown、HTML 链接，选择保存位置。取消不会写入文件，重名时按系统提示确认。HTML 报告保存后可用浏览器打开并打印为 PDF。外部资料链接交给默认浏览器。
@@ -52,13 +52,13 @@ This build targets native arm64 on Apple Silicon. The declared minimum is macOS 
 
 To build both desktop test packages from the same revision, include `[build desktop]` in the head commit message pushed to `main`. Other pushes skip both packaging jobs. Publishing a Windows Release requires a separate manual run with the publish option selected.
 
-工作流合入默认分支后，即使只有 Windows 电脑也可在 GitHub 选择 **Actions → macOS desktop → Run workflow**，选择含这些改动的分支再运行。成功后在该次运行的 **Artifacts** 下载版本化的 `USQuantTerminal-v<version>-macos-arm64` 并完整解压。核对报告中的 commit、版本、`headless.ok`、`window.gui`、`signature` 和 `notarization`。无可用图形会话时 GUI 独立标为 `not_run`，需要在有登录会话的 Mac 复测。真机运行失败会阻止上传。工作流不会创建 Release。
+工作流合入默认分支后，即使只有 Windows 电脑也可在 GitHub 选择 **Actions → macOS desktop → Run workflow**，选择含这些改动的分支再运行。成功后在该次运行的 **Artifacts** 下载版本化的 `USCrossAssetMarketMonitor-v<version>-macos-arm64` 并完整解压。核对报告中的 commit、版本、`headless.ok`、`window.gui`、`signature` 和 `notarization`。无可用图形会话时 GUI 独立标为 `not_run`，需要在有登录会话的 Mac 复测。真机运行失败会阻止上传。工作流不会创建 Release。
 
 Once the [workflow](../.github/workflows/macos.yml) is on the default branch, pick **Actions → macOS desktop → Run workflow**, choose the branch and run. Download and extract the versioned artifact. GitHub lists [macos-15 as an arm64 runner](https://docs.github.com/en/actions/reference/runners/github-hosted-runners). Check the commit and results in the JSON report. A missing GUI session is reported separately. An available GUI must pass. The job needs no signing secrets and uploads only the DMG, SHA-256 file and sanitized report. The workflow does not publish a release. On Windows, run the following in the extracted folder.
 
 ~~~powershell
 $expected = ((Get-Content -LiteralPath SHA256-macos-arm64.txt -Raw) -split '\s+')[0]
-$file = Get-Item -Path .\USQuantTerminal-v*-macos-arm64.dmg
+$file = Get-Item -Path .\USCrossAssetMarketMonitor-v*-macos-arm64.dmg
 if ((Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash -ne $expected) { throw 'Checksum mismatch' }
 ~~~
 
@@ -91,8 +91,8 @@ NEXT_OUTPUT_EXPORT=true npm run build --prefix frontend
 python scripts/check_macos_controls.py
 TEST_ROOT="$(mktemp -d)"
 APP_ROOT_DIR="$TEST_ROOT" AUTO_SYNC_ENABLED=false AUTO_SYNC_ON_OPEN=false python desktop_app.py --debug
-APP="$PWD/dist/macos/USQuantTerminal.app"
-EXE="$APP/Contents/MacOS/USQuantTerminal"
+APP="$PWD/dist/macos/USCrossAssetMarketMonitor.app"
+EXE="$APP/Contents/MacOS/USCrossAssetMarketMonitor"
 codesign --verify --deep --strict --verbose=2 "$APP"
 plutil -lint "$APP/Contents/Info.plist"
 lipo -archs "$EXE"
@@ -109,9 +109,9 @@ The installer verifier tests the detached copy, including launch through LaunchS
 python - <<'PY'
 import build_macos as b
 from scripts.verify_macos import verify
-dmg = b.DEST / f"USQuantTerminal-v{b.version()}-macos-arm64.dmg"
+dmg = b.DEST / f"USCrossAssetMarketMonitor-v{b.version()}-macos-arm64.dmg"
 b.command("hdiutil", "verify", dmg, timeout=300)
-print(verify(b.DEST / "USQuantTerminal.app", dmg, b.version(), False))
+print(verify(b.DEST / "USCrossAssetMarketMonitor.app", dmg, b.version(), False))
 PY
 ~~~
 
