@@ -1,6 +1,6 @@
 # 美股跨资产数据看板 v0.1.0 · macOS 验收报告
 
-[下载 DMG](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/download/v0.1.0/USQuantTerminal-v0.1.0-macos-arm64.dmg) · [SHA-256](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/download/v0.1.0/SHA256-macos-arm64.txt) · [验证报告 JSON](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/download/v0.1.0/verification-macos-arm64.json) · [构建记录](https://github.com/imba-zzc/us-cross-asset-market-monitor/actions/runs/51600081841/job/159486399267)
+[下载 DMG](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/download/v0.1.0/USCrossAssetMarketMonitor-v0.1.0-macos-arm64.dmg) · [SHA-256](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/download/v0.1.0/SHA256-macos-arm64.txt) · [验证报告 JSON](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/download/v0.1.0/verification-macos-arm64.json) · [构建记录](https://github.com/imba-zzc/us-cross-asset-market-monitor/actions/runs/51733362028/job/159927289621)
 
 **运行要求**　Apple Silicon，macOS 15 或更高版本。安装包使用 ad-hoc 签名，未经 Developer ID 签名或 Apple 公证。若 Gatekeeper 阻止启动，请保留系统安全设置。
 
@@ -8,10 +8,10 @@
 
 | 项目 | 结果 |
 |---|---|
-| 版本与源码 | v0.1.0 · [dab490a](https://github.com/imba-zzc/us-cross-asset-market-monitor/commit/dab490ac930c227a8d8c2a658c9e63d2ad715244) · 工作树干净 |
+| 版本与源码 | v0.1.0 · [15f32a7](https://github.com/imba-zzc/us-cross-asset-market-monitor/commit/15f32a7aabbeba0e60ead11e93ddf5137cd3eb15) · 工作树干净 |
 | 验证环境 | macOS 15.8.3，arm64 |
-| 镜像 | `USQuantTerminal-v0.1.0-macos-arm64.dmg`，120,122,885 字节 |
-| SHA-256 | `e2e5c3a9a3fce1521fc90a9f04477e77cf4858ad5a470542db5a1ac8063b3d50` |
+| 镜像 | `USCrossAssetMarketMonitor-v0.1.0-macos-arm64.dmg`，120,115,028 字节 |
+| SHA-256 | `4f3db2f6c1fb4df720b69e3798805e03aedb8fd3498ab3ac6945ab107c757960` |
 | 文件与签名 | 检查 233 个原生文件，校验应用架构、依赖、版本及签名完整性。 |
 | 安装副本 | 只读挂载 DMG，复制应用并卸载镜像。在复制件上完成启动、运行和退出验证。 |
 
@@ -29,7 +29,7 @@
 
 ```sh
 shasum -a 256 -c SHA256-macos-arm64.txt
-hdiutil verify USQuantTerminal-v0.1.0-macos-arm64.dmg
+hdiutil verify USCrossAssetMarketMonitor-v0.1.0-macos-arm64.dmg
 ```
 
 [安装与备份](macos.md) · [构建与测试](macos.md#build-and-verify) · [双平台验收报告](desktop-acceptance.zh-CN.md)

@@ -27,7 +27,7 @@
 
 两款客户端均内置运行环境。打开下载文件前请先核对校验值。Windows 版未签名，Mac 版仅有 ad-hoc 签名，未经 Apple 公证，可能被 Gatekeeper 拦截。
 
-[v0.1.0 发布说明](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/tag/v0.1.0) · [Windows 校验步骤](docs/installation.md#windows-desktop) · [Mac 安装说明](docs/macos.md#安装和首次使用) · [Mac 验证报告](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/download/v0.1.0/verification-macos-arm64.json)
+[v0.1.0 发布说明](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/tag/v0.1.0) · [客户端构建源码](https://github.com/imba-zzc/us-cross-asset-market-monitor/tree/15f32a7aabbeba0e60ead11e93ddf5137cd3eb15) · [Windows 校验步骤](docs/installation.md#windows-desktop) · [Mac 安装说明](docs/macos.md#安装和首次使用) · [Mac 验证报告](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/download/v0.1.0/verification-macos-arm64.json)
 
 首次使用可在「数据总览」点击 **体验期权内存 Demo**，无需行情账号或密钥。
 

@@ -27,7 +27,7 @@ Run the dashboard in a browser, on Windows x64 or on an Apple Silicon Mac. The i
 
 Both packages include the runtime. Verify the checksum before opening the download. The Windows app is unsigned. The Mac app uses an ad-hoc signature without Apple notarization, so Gatekeeper may block it.
 
-[v0.1.0 release notes](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/tag/v0.1.0) · [Windows verification](docs/installation.md#windows-desktop) · [Mac installation](docs/macos.md#install-and-run) · [Mac verification report](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/download/v0.1.0/verification-macos-arm64.json)
+[v0.1.0 release notes](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/tag/v0.1.0) · [Desktop build source](https://github.com/imba-zzc/us-cross-asset-market-monitor/tree/15f32a7aabbeba0e60ead11e93ddf5137cd3eb15) · [Windows verification](docs/installation.md#windows-desktop) · [Mac installation](docs/macos.md#install-and-run) · [Mac verification report](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/download/v0.1.0/verification-macos-arm64.json)
 
 To try the app without credentials, select **EN → Overview → Try in-memory options demo**.
 
