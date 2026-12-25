@@ -33,11 +33,11 @@
 
 ## 界面预览
 
-| 期权偏度雷达 | 流动性、波动率与信用利差对比 |
+| 期权偏度雷达 | 25Δ 看跌 IV 与信用利差对比 |
 |:---:|:---:|
-| [![期权演示，IV 和 Delta 均为本地估算](docs/assets/radar-zh.png)](docs/assets/radar-zh.png) | [![使用合成测试数据的三支柱联动总览](docs/assets/synthesis.png)](docs/assets/synthesis.png) |
+| [![期权演示，IV 和 Delta 均为本地估算](docs/assets/radar-zh.png)](docs/assets/radar-zh.png) | [![使用合成数据对照本地估算的看跌 IV 与五年期 CDS 利差](docs/assets/research.png)](docs/assets/research.png) |
 
-*[图集中的 12 张截图](docs/gallery.md)沿用更名前的界面，全部使用合成数据。内置演示仅提供期权数据。*
+*[图集中的 12 张截图](docs/gallery.md)全部使用合成数据。内置演示仅提供期权数据。*
 
 ## 快速启动
 
@@ -112,7 +112,5 @@ npm run dev
 | 查询本地快照 | [交互式 API](http://127.0.0.1:8000/docs) · [请求与响应示例](docs/api.md) · [10 个只读 MCP 工具](docs/mcp.md) |
 | 核对计算口径 | [IV 排名](docs/methodology.md#ticker-iv-rank-and-historical-replay) · [恒定期限](docs/methodology.md#optional-constant-maturity-at-fixed-delta) · [组合估值](docs/methodology.md#portfolio-valuation-and-missing-observations) |
 | 开发与测试 | [系统架构](docs/architecture.md) · [离线测试](CONTRIBUTING.md) · [隐私与安全](SECURITY.md) |
-
-**版本说明**　更名后的 Market Monitor 从 [v0.1.0](CHANGELOG.md) 重新编号。桌面程序文件名和数据目录沿用 `USQuantTerminal`，方便继续使用原有配置。打开已有 SQLite 数据库前，请先备份并阅读[升级与历史重算指南](docs/api.md#upgrading-a-local-database)。
 
 代码采用 [MIT 许可证](LICENSE)。行情和第三方数据受各自的使用条款约束，仓库不附带个人凭据或历史行情。

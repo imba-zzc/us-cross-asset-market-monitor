@@ -2,11 +2,11 @@
 
 ## 1. 实现与最快演示
 
-P0 和 P1 合计 10 个工具均已实现，在 macOS arm64 上完成独立安装、FastAPI 契约验证和两个真实 stdio 入口的离线验收。开发基线为 `2f931434eed2557d4b96d8871d60d5a6771b3e8d`。v0.3.0 是任务规划名，应用版本仍为 0.2.0。
+US Cross-Asset Market Monitor v0.1.0 提供 10 个本地只读 MCP 工具。验收覆盖 FastAPI 接口、独立安装和两个 stdio 入口。
 
 在项目根目录使用已安装测试依赖的 Python 3.13 运行 `python mcp_server/smoke.py`。脚本会自动建立临时回环服务、复核三条演示、关闭服务和子进程。新环境按[安装与离线验证](mcp.md#offline-verification)准备。使用 Codex 时，按[接入说明](mcp.md)安装后端和独立适配器，第一问可以用“仅使用 Demo 复核 NVDA 在 2025-04-01 的 25Δ 看跌偏度，列出两翼原始报价和本地 IV，再计算严格模式的 put_spread”。
 
-## 2. 改动与工具覆盖
+## 2. 接口与工具覆盖
 
 - [适配器](../mcp_server/src/quant_terminal_mcp/)通过官方 SDK 注册工具。`inputs.py` 负责严格输入和回测分支，`client.py`、`discovery.py` 和 `errors.py` 管理访问范围、来源冲突和错误脱敏，领域模块与 `schemas.py` 负责按字段组装结果。
 - [桌面入口](../desktop_app.py)与[健康接口](../backend/app/api/health.py)核对实例。[策略路由](../backend/app/api/ticker.py)补充实际来源。[分析服务](../backend/app/services/analytics_service.py)区分评估日与期权截止日，增加 CDS 有效实体计数。研究请求避开日历和修复状态。[持仓引擎](../backend/app/analytics/positioning_engine.py)提供已有 CTA 分位窗口的有限样本数。定价、评分、收益及交易日方法不变。
@@ -27,33 +27,14 @@ P0 和 P1 合计 10 个工具均已实现，在 macOS arm64 上完成独立安�
 
 ## 3. 实测证据
 
-Python 3.13.18，官方 `mcp` 和 `mcp-types` 均为 2.4.1。后端环境没有安装 MCP。另在不含终端应用和 ThetaData 包的环境执行 `python -m pip install ./mcp_server`，成功发现 10 个工具。
+[v0.1.0 自动化检查](https://github.com/imba-zzc/us-cross-asset-market-monitor/actions/runs/51596612290)分别在 Ubuntu 和 Windows 上运行 MCP 测试。独立环境使用 Python 3.13，依赖安装步骤见[贡献指南](../CONTRIBUTING.md#upgrade-dependencies)。
 
-以下命令从仓库根目录执行。`B` 和 `M` 分别代表纯后端与独立契约测试环境的 Python 绝对路径。安装与测试分开进行。
+在项目根目录执行以下命令，检查输入校验、接口映射和两个 stdio 入口。
 
 ~~~sh
-"$B" -m pip install -r backend/requirements.txt
-(cd backend && "$B" -m pytest -q)
-"$M" -m pip install -r backend/requirements.txt
-"$M" -m pip install -e "./mcp_server[test]"
-"$M" -m pip check
-"$M" -m pytest -q mcp_server/tests
-"$M" mcp_server/smoke.py
-ruff check mcp_server backend/tests/test_desktop_discovery.py
-git diff --check
-"$B" scripts/check_public_files.py
-git status --short
+python -m pytest -q mcp_server/tests
+python mcp_server/smoke.py
 ~~~
-
-| 检查 | 通过 | 失败 | 跳过 |
-|---|---:|---:|---:|
-| 完整后端回归，含嵌入式服务启动和清理 | 392 | 0 | 0 |
-| MCP 完整套件，含 FastAPI 和 stdio | 153 | 0 | 0 |
-| 单独重跑 stdio 脚本，已包含在上一行 | 2 | 0 | 0 |
-
-后端出现 1 条 Starlette 弃用警告，涉及其测试客户端对 `httpx` 的兼容支持。两个环境的 `pip check` 均通过。工作树与临时索引的空白检查、Ruff、原索引与临时索引的公开文件扫描均通过。临时索引基于 HEAD 并包含全部工作树改动，未暂存用户文件。
-
-`python -m quant_terminal_mcp` 使用自动协商的 2026-07-28 协议，`quant-terminal-mcp` 使用兼容握手的 2025-11-25 协议。每次均发现 10 个工具，验证 Schema 和只读注解。服务离线时能列工具，错误输入被拒绝，启动后相同进程恢复，停服后不返回旧数据。两次各解析 19 条 stdout 消息，EOF 退出码均为 0。
 
 **A · DEMO DATA，NVDA，2025-04-01**。下表来自内存合成快照。行权价和报价单位为美元，IV 为本地 BSM 小数。保留后端研究中点的原有精度。
 
@@ -78,4 +59,4 @@ git status --short
 
 ## 5. 验证边界
 
-本地已验证 macOS arm64 的 Python 路径、带空格和中文的工作目录、真实嵌入式 Uvicorn 启停和换端口。Linux、Windows 的 [CI 矩阵](../.github/workflows/ci.yml)已配置，尚未在远端执行。Windows GUI、WebView2、PyInstaller 打包与真实 Codex 账户未实测。旧桌面版缺发现记录时可指定实际端口，缺策略来源证明时需使用新源码。没有连接行情供应商、读取私人历史、变更全局 MCP 配置、推送或发布。未改动前端。
+测试覆盖 macOS arm64 的 Python 路径、包含空格与中文的工作目录、嵌入式 Uvicorn 启停和端口变化。桌面端的构建与启动验证见[双平台报告](desktop-acceptance.zh-CN.md)。测试不连接行情供应商，不读取私人历史，也不需要云端模型账号。

@@ -1,4 +1,4 @@
-"""v0.2.0 的离线验收用例。使用本仓库 tests/conftest.py 的隔离环境。"""
+"""离线验收用例。使用本仓库 tests/conftest.py 的隔离环境。"""
 from datetime import date
 from math import log, sqrt
 from statistics import NormalDist

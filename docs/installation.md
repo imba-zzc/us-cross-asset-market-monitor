@@ -48,13 +48,13 @@ Set `AUTO_SYNC_ON_OPEN=true` in `.env` and restart to enable this check. `DATA_P
 
 ## Apple Silicon macOS desktop
 
-See the [bilingual installation, backup and build guide](macos.md) for the local DMG and manual GitHub workflow. Quit the app before replacing it. macOS keeps the database and local overrides under `~/Library/Application Support/USQuantTerminal/`. Default builds use ad-hoc signatures without notarization.
+Get the Apple Silicon DMG from [GitHub Releases](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/tag/v0.1.0). See the [bilingual installation, backup and build guide](macos.md). Quit the app before replacing it. macOS keeps the database and local overrides under `~/Library/Application Support/USQuantTerminal/`. Default builds use ad-hoc signatures without notarization.
 
 Mac 用户请按[中文安装与升级说明](macos.md)核验镜像并拖入「应用程序」。退出后备份用户目录，再替换应用，个人配置与历史独立保存。
 
 ## Windows desktop
 
-For v0.1.0, [build from source](#build-from-source) or run the [Windows desktop workflow](../.github/workflows/windows.yml) and download the `windows-x64` artifact. Extract the artifact first. With the portable ZIP and `SHA256.txt` in the same folder, run these PowerShell commands before extracting the portable ZIP.
+Download the Windows x64 ZIP and `SHA256.txt` from [GitHub Releases](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/tag/v0.1.0). With the portable ZIP and `SHA256.txt` in the same folder, run these PowerShell commands before extracting the portable ZIP.
 
 ```powershell
 $archive = "USQuantTerminal-v0.1.0-windows-x64.zip"

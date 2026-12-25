@@ -1,11 +1,4 @@
-"""美股跨资产终端离线复核 · main 4aa0be84bfd7320c1e65e233154625e0a5dbb767
-
-把本文件放入 backend/tests 目录。在已安装项目依赖的环境中，从 backend 目录运行
-    python -m pytest -q tests/test_quant_review_4aa0be8.py
-沿用仓库的 conftest.py 隔离本地设置和数据库。仅使用内置 Demo 和构造数据。
-两项对照测试应通过。其余六项写成修复后的预期行为，在评审版本上应失败。
-这些例子检验计算逻辑，不代表真实行情或问题发生的频率。
-"""
+"""美股跨资产数据看板离线回归测试。使用隔离的配置、数据库和合成数据。"""
 
 from datetime import date, timedelta
 from statistics import mean, stdev

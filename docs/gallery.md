@@ -6,9 +6,9 @@ The dashboard brings five markets together in **Overview**. Check dates, movers,
 
 「数据总览」汇总五大市场数据，可先核对观测日、异动、日历和覆盖情况，再进入明细。回测和组合风控在「跨资产对比 → 扩展工具」中。策略损益沙盒位于期权详情抽屉，默认折叠。
 
-The screenshots retain the earlier project name and navigation. All 12 screenshots use synthetic inputs. Only the options views are populated by **Load Demo Mock Universe**. The other panels were captured in an isolated test session with an empty starting database. Their demo banners replace the navigation bar for this gallery. Feed names identify the intended inputs. No market history, accounts or personal positions were used.
+All 12 screenshots use synthetic inputs. Choose **Try in-memory options demo** in Overview to explore Options. The other views use isolated, offline test data. Feed names identify the intended sources. Missing observations appear as **N/A**.
 
-这 12 张截图保留更名前的项目名称与导航，均使用合成数据。点击「加载演示数据」可以体验期权模块。其他面板在隔离测试环境中从空数据库启动，截图顶部以演示标识代替导航栏。图中的数据源名称指明模块设计用途，数值不代表实际行情或个人持仓。使用自己的数据时，缺失值显示为 **N/A**。
+这 12 张截图均使用合成数据。在「数据总览」点击「体验期权内存 Demo」可查看期权模块。其他页面使用隔离的离线测试数据。图中的数据源名称指明模块使用的接口，缺失值显示为 **N/A**。
 
 [Options / 期权](#options) · [Credit / 信用](#credit) · [Liquidity / 流动性](#liquidity) · [Valuation / 估值](#valuation) · [Positioning / 仓位](#positioning) · [Cross-Asset / 跨资产对比](#cross-asset)
 
@@ -60,11 +60,11 @@ Compare a bear put spread at expiry and after seven days. The grid varies the un
 
 ### Five-year CDS spreads · 五年期信用利差
 
-Compare a single issuer with the investment-grade credit index on the same timeline. The vertical scale is in basis points.
+Check five-year CDS spreads in basis points and review coverage for each issuer.
 
-在同一时间轴上比较发行人与投资级信用指数的五年期 CDS 利差，纵轴单位为基点。
+查看以基点计量的五年期 CDS 利差，核对每家发行人的数据覆盖情况。
 
-![Issuer and credit index spread series from offline tests](assets/credit.png)
+![Five-year CDS spreads from offline tests](assets/credit.png)
 
 ## Liquidity
 
@@ -84,7 +84,7 @@ Compare earnings, sales, book value and cash-flow measures across the Nasdaq 100
 
 横向比较纳斯达克 100、标普 500 和道琼斯工业平均指数的盈利、销售、净资产及现金流估值指标。
 
-![Three index valuation cards populated by offline tests](assets/valuation.png)
+![Index valuation coverage with a synthetic Nasdaq 100 sample](assets/valuation.png)
 
 ## Positioning
 
@@ -102,11 +102,11 @@ The left dial shows modeled CTA exposure. The second dial shows a leveraged-fund
 
 ### Three-pillar overview · 三支柱联动总览
 
-Compare liquidity stress, options fear breadth and credit spreads. The lower charts show correlations at different time offsets.
+Check the date and coverage of each input. This example shows why stale or missing data prevent a market assessment.
 
-对照流动性压力、期权恐慌广度和信用利差，查看不同领先或滞后期下的相关性。
+对照流动性压力、期权恐慌广度和信用利差的日期与覆盖率。示例显示，数据过期或缺失时，系统会提示证据不足。
 
-![Three-pillar overview and lead-lag correlations with synthetic histories](assets/synthesis.png)
+![Three-pillar coverage and freshness with synthetic histories](assets/synthesis.png)
 
 ### Equity and credit · 股票波动率与信用利差
 

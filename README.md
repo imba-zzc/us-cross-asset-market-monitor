@@ -33,11 +33,11 @@ To try the app without credentials, select **EN → Overview → Try in-memory o
 
 ## Preview
 
-| Options · skew radar | Cross-Asset · liquidity, volatility and credit |
+| Options · skew radar | Cross-Asset · 25Δ put IV and credit spreads |
 |:---:|:---:|
-| [![Options demo with local IV and Delta estimates](docs/assets/radar.png)](docs/assets/radar.png) | [![Three market indicators on synthetic test data](docs/assets/synthesis.png)](docs/assets/synthesis.png) |
+| [![Options demo with local IV and Delta estimates](docs/assets/radar.png)](docs/assets/radar.png) | [![Local put IV and five-year CDS spreads on synthetic test data](docs/assets/research.png)](docs/assets/research.png) |
 
-*The [12 screenshots](docs/gallery.md) use synthetic inputs and show the earlier interface. The built-in demo populates Options only.*
+*The [12 screenshots](docs/gallery.md) use synthetic inputs. The built-in demo populates Options only.*
 
 ## Quick start
 
@@ -112,7 +112,5 @@ Copy [`.env.example`](.env.example) to `.env` locally if you have no existing co
 | Query local snapshots | [Interactive API](http://127.0.0.1:8000/docs) · [Requests and responses](docs/api.md) · [Ten read-only MCP tools](docs/mcp.md) |
 | Check research settings | [IV Rank](docs/methodology.md#ticker-iv-rank-and-historical-replay) · [Constant maturity](docs/methodology.md#optional-constant-maturity-at-fixed-delta) · [Portfolio marks](docs/methodology.md#portfolio-valuation-and-missing-observations) |
 | Develop and test | [Architecture](docs/architecture.md) · [Offline tests](CONTRIBUTING.md) · [Privacy](SECURITY.md) |
-
-**Version history.** [v0.1.0](CHANGELOG.md) starts a new release series under the Market Monitor name. The existing `USQuantTerminal` desktop filenames and data paths remain compatible. Back up any previous SQLite database before following the [upgrade and replay guide](docs/api.md#upgrading-a-local-database).
 
 The [MIT license](LICENSE) covers the code. Market data remains subject to each provider’s terms. The repository contains no account credentials or market history.

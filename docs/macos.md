@@ -4,9 +4,9 @@
 
 ## 安装和首次使用
 
-首页汇总美元流动性、期权波动率、5Y CDS、指数估值与 CTA/CFTC 仓位，可查看各数据源的日期、覆盖率和过期状态。「跨资产对比」提供数据对照、日历与简报。回测和组合风控位于右侧「扩展工具」，策略损益沙盒在期权标的详情中默认折叠。应用文件名和用户目录沿用 `USQuantTerminal`。
+首页汇总美元流动性、期权波动率、5Y CDS、指数估值与 CTA/CFTC 仓位，可查看各数据源的日期、覆盖率和过期状态。「跨资产对比」提供数据对照、日历与简报。回测和组合风控位于右侧「扩展工具」，策略损益沙盒在期权标的详情中默认折叠。
 
-支持目标为原生 Apple Silicon arm64。当前构建将最低系统声明为 macOS 15.0，已在 macOS 15.7.5 实测。构建时检查 Mach-O 架构、部署目标和链接依赖。未逐一验证其他系统小版本、Intel 或 Rosetta。源码版本由前后端共同决定，开发任务编号不作为发布版本。
+支持目标为原生 Apple Silicon arm64。当前构建将最低系统声明为 macOS 15.0，已在 macOS 15.8.3 验证发布包。构建时检查 Mach-O 架构、部署目标和链接依赖。未逐一验证其他系统小版本、Intel 或 Rosetta。
 
 **默认构建仅供测试，未使用 Developer ID 签名，未公证。** 本机生成的副本可启动，下载后的副本可能被 Gatekeeper 拒绝。遇到系统拦截请停止安装，向维护者索取已签名、公证且来源可信的版本。请保留系统安全设置。
 
@@ -30,21 +30,21 @@
 | `~/Library/Logs/USQuantTerminal/` | UTF-8 日志，每个文件 2 MiB，最多保留 3 份轮转副本。 |
 | `~/Library/Caches/USQuantTerminal/` | 可再获取的供应商缓存。单独备份自定义的数据库或缓存路径。 |
 
-先退出应用，停止其他数据库写入者，备份整个用户根和任何外置数据库，确认备份可用后再替换应用。更新只替换 `.app`。恢复前先备份现状，退出所有写入者，再恢复同一批次的文件，避免把不同年份或版本的 WAL/SHM 混在一起。不会自动合并 Windows、Web 和 Mac 数据。旧版库先在副本上执行 [升级检查](api.md#upgrading-a-local-database)，例如在 `backend` 目录运行 `python -m app.scripts.upgrade_integrity --db "$DB_COPY" --dry-run`。确认备份后按维护文档选择是否对副本应用升级。
+先退出应用，停止其他数据库写入者，备份整个用户根和任何外置数据库，确认备份可用后再替换应用。更新只替换 `.app`。恢复前先备份现状，退出所有写入者，再恢复同一批次的文件，避免把不同年份或版本的 WAL/SHM 混在一起。不会自动合并 Windows、Web 和 Mac 数据。如需迁移数据库，先在副本上执行 [升级检查](api.md#upgrading-a-local-database)，例如在 `backend` 目录运行 `python -m app.scripts.upgrade_integrity --db "$DB_COPY" --dry-run`。确认备份后按维护文档选择是否对副本应用升级。
 
 卸载时把应用移到废纸篓即可保留历史。只有确认不再需要数据且已备份时，才单独移除上表目录。应用内更改语言或主题会原子写入用户配置。新窗口从配置恢复，即使端口改变也一样。没有配置时继承当前 WebKit 存储中的合法偏好，否则使用页面默认值。写入失败时提示用户，旧文件保留。自选股从 SQLite 恢复，股票池和自选分组互相独立。
 
 ## Install and run
 
-**Overview** brings together US liquidity, options volatility, 5Y CDS, valuations and CTA/CFTC positions. Check dates and coverage there. **Cross-Asset** contains comparisons, the calendar and data health. Expand **Extended Tools** for backtests and portfolio risk. Expand **Strategy Sandbox** inside an Options symbol’s detail drawer. The app filename and data directories retain `USQuantTerminal`.
+**Overview** brings together US liquidity, options volatility, 5Y CDS, valuations and CTA/CFTC positions. Check dates and coverage there. **Cross-Asset** contains comparisons, the calendar and data health. Expand **Extended Tools** for backtests and portfolio risk. Expand **Strategy Sandbox** inside an Options symbol’s detail drawer.
 
-This build targets native arm64 on Apple Silicon. The declared minimum is macOS 15.0. Local validation used macOS 15.7.5. Intel, universal2 and other OS versions remain unverified. Developer builds use an ad-hoc signature without Developer ID or notarization. A downloaded copy can be blocked by Gatekeeper. If blocked, request a trusted notarized build and leave the system protections in place.
+This build targets native arm64 on Apple Silicon. The declared minimum is macOS 15.0. The release build was tested on macOS 15.8.3. Intel, universal2 and other OS versions remain unverified. Developer builds use an ad-hoc signature without Developer ID or notarization. A downloaded copy can be blocked by Gatekeeper. If blocked, request a trusted notarized build and leave the system protections in place.
 
 1. Verify the build source. In the extracted artifact folder run `shasum -a 256 -c SHA256-macos-arm64.txt`. Open the verified DMG, drag the app to Applications, eject the image and launch from Applications. The app contains its own Python runtime and static frontend.
 2. Select **EN → Overview → Try in-memory options demo**. Check **DEMO DATA**, open **NVDA** and expand **View Bracketing Quotes** on both wings. Other modules require their own data. **THETADATA FREE EOD · 1-DAY DELAYED** applies to observed option quotes. IV and Delta are local BSM estimates. Keep automatic updates disabled for offline use.
 3. ⌘K searches, Esc dismisses, ⌘R refreshes. Use the native Edit and View menus. Closing the window, ⌘W and ⌘Q exit the engine. Save CSV, Markdown and HTML through the system panel. Open saved HTML in a browser to print. Use **Test desktop notification** to request access. Manage denials in System Settings → Notifications. Webhooks are independent.
 4. Use the application menu to open Data or Logs. Use Finder → Go to Folder to open `~/Library/Application Support/USQuantTerminal/`. Place a private `.env` here. Process variables override dotenv values, then saved overrides, then bundled defaults. Settings and sectors live in `config/`. The desktop saves theme and language there across port changes. SQLite in `data/` stores watchlists and research history. WebKit storage is ephemeral.
-5. Stop all writers and back up the entire user root and any custom database before upgrading. Include SQLite sidecars and archives. Replace only the app. Restore a coherent backup while the app is closed. Check [legacy upgrades](api.md#upgrading-a-local-database) on a copy first. Removing the app leaves history intact. Remove the user root separately only after backing it up. Logs and rebuildable caches are under `~/Library/Logs/USQuantTerminal/` and `~/Library/Caches/USQuantTerminal/`.
+5. Stop all writers and back up the entire user root and any custom database before upgrading. Include SQLite sidecars and archives. Replace only the app. Restore a coherent backup while the app is closed. Check [database upgrades](api.md#upgrading-a-local-database) on a copy first. Removing the app leaves history intact. Remove the user root separately only after backing it up. Logs and rebuildable caches are under `~/Library/Logs/USQuantTerminal/` and `~/Library/Caches/USQuantTerminal/`.
 
 ## GitHub Actions
 

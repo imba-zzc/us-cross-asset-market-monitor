@@ -117,8 +117,7 @@ def _health(info, instance):
         and isinstance(info.get("version"), str),
         "BACKEND_MISMATCH",
     )
-    # The renamed application restarted at 0.1. Only the old 0.2 line
-    # supported manual-port discovery without an application identifier.
+    # Only allow an omitted application ID for the legacy manual-port protocol.
     legacy = re.fullmatch(r"0\.2\.[0-9]{1,4}", info["version"])
     if "application" in info:
         require(

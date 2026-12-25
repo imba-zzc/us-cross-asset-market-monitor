@@ -88,7 +88,7 @@ UQT_MCP_PORT = "8000"
 
 On Apple Silicon use the absolute user path shown in [Mac MCP](macos.md#mac-mcp). The following example is for Windows.
 
-With a Windows build made from **this source**, open the dashboard and wait until ready. In the TOML environment block replace the port line with the following single line, adapted to the app’s actual data directory.
+On Windows, open the desktop app and wait for the dashboard to load. In the TOML environment block replace the port line with the following single line, adapted to the app’s actual data directory.
 
 ~~~toml
 UQT_MCP_DISCOVERY_FILE = 'C:\Market Monitor\data\quant-terminal-instance.json'
@@ -103,10 +103,10 @@ codex mcp add quant_terminal --env "UQT_MCP_DISCOVERY_FILE=C:\Market Monitor\dat
 
 - Choose one variable. Neither means port 8000. Fixed ports must be decimal 1–65535. Discovery requires an absolute local file with the exact name above, up to 512 bytes. Use the physical path without symlinks, junctions, URLs, network drives or parent traversal.
 - The desktop writes a private version-1 record with port and random instance ID after matching the embedded health response. Each invocation rechecks the record and health. Closing the window stops the backend and removes its own record. After restart the same adapter reads the new port. A stale record cannot authorize calls to a mismatched instance. The identifier prevents accidental connections, with no authentication guarantee.
-- For legacy US Cross-Asset Quant Terminal builds including v0.2.0, manually set `UQT_MCP_PORT` to the port of the current instance if known. For example, use the port from the browser address in fallback mode. Otherwise start the standalone backend. Older builds without strategy snapshot provider evidence cannot pass the strict strategy check. Use current source for all ten tools.
+- To connect by port, set `UQT_MCP_PORT` to the current backend port and remove `UQT_MCP_DISCOVERY_FILE`. Check the port again after a restart.
 - To disconnect, stop the client or remove the entry with `codex mcp remove quant_terminal`. Close the desktop or use Ctrl+C in the standalone backend shell. To uninstall, run `mcp_server/.venv/bin/python -m pip uninstall quant-terminal-mcp` or `.\mcp_server\.venv\Scripts\python.exe -m pip uninstall quant-terminal-mcp`. Local history stays in place.
 
-桌面发现仅适用于含此改动的源码构建。Windows 运行信息位于实际应用根目录的 `data` 下。Mac 使用用户根目录的 `run` 子目录，见 [macOS 指南](macos.md#mac-mcp)。便携版可能使用可执行文件目录，在源码树中也可能共用仓库的数据目录。请把端口变量整行换成上述发现文件变量，两者互斥。旧版可在已知实际端口时手动连接，每次重启后核实端口。缺少来源字段的旧策略接口会被拒绝。退出桌面会停服，重新打开后可重试。发现失败不会扫描端口或回退。关闭客户端或移除注册即可断开，上述卸载命令保留历史库。
+Windows 运行信息位于实际应用根目录的 `data` 下。Mac 使用用户根目录的 `run` 子目录，见 [macOS 指南](macos.md#mac-mcp)。便携版可能使用可执行文件目录，在源码树中也可能共用仓库的数据目录。请把端口变量整行换成上述发现文件变量，两者互斥。也可指定实际端口连接，每次重启后核实端口。退出桌面会停服，重新打开后可重试。发现失败不会扫描端口或回退。关闭客户端或移除注册即可断开，上述卸载命令保留历史库。
 
 ## Tool contract · 工具契约
 
@@ -201,7 +201,7 @@ Tool failures return `isError=true`, `error.code`, `reason`, `retryable` and `su
 | `INVALID_INPUT` | Check schema, date, distinct symbols and study branch. 检查分支和类型。 |
 | `INVALID_CONFIG` | Use one port or one physical discovery path. 移除冲突变量。 |
 | `BACKEND_UNAVAILABLE` | Open the local dashboard or check the port. 启动后重试。 |
-| `BACKEND_MISMATCH` | Check the application and health response. Use Market Monitor 0.1.x or legacy Quant Terminal 0.2.x. 核对服务状态和版本，新版为 0.1.x，旧版为 0.2.x。 |
+| `BACKEND_MISMATCH` | Check that `/api/health` identifies Market Monitor 0.1.x and reports a healthy backend. 核对应用标识、版本和服务状态。 |
 | `INSTANCE_EXPIRED` | Reopen desktop and check the file location. 检查残留、损坏或错误实例。 |
 | `TIMEOUT` | Retry a smaller window. 检查后端是否繁忙。 |
 | `SOURCE_MISMATCH` | Check Mock, source proof, date and symbol. 不会自动切源。 |
