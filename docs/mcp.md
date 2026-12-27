@@ -248,7 +248,7 @@ Tool failures return `isError=true`, `error.code`, `reason`, `retryable` and `su
 | `INVALID_INPUT` | Check schema, date, distinct symbols and study branch. 检查分支和类型。 |
 | `INVALID_CONFIG` | Use one port or one physical discovery path. 移除冲突变量。 |
 | `BACKEND_UNAVAILABLE` | Open the local dashboard or check the port. 启动后重试。 |
-| `BACKEND_MISMATCH` | Check that `/api/health` identifies Market Monitor 0.1.x and reports a healthy backend. 核对应用标识、版本和服务状态。 |
+| `BACKEND_MISMATCH` | Check that `/api/health` reports a healthy Market Monitor 0.2.x backend. The adapter accepts 0.1.x for earlier tools. Upgrade both components for all 16 tools. 旧版 0.1.x 后端仅支持原有工具，请同步升级后端与适配器。 |
 | `INSTANCE_EXPIRED` | Reopen desktop and check the file location. 检查残留、损坏或错误实例。 |
 | `TIMEOUT` | Retry a smaller window. 检查后端是否繁忙。 |
 | `SOURCE_MISMATCH` | Check Mock, source proof, date and symbol. 不会自动切源。 |

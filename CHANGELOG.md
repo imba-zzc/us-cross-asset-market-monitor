@@ -1,5 +1,26 @@
 # Changelog
 
+## [v0.2.0](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/tag/v0.2.0) · 2026-12-27
+
+### Research and replay
+
+- Try the six-step offline LAB-X case from Overview. All example inputs are clearly marked synthetic and stay separate from market history.
+- Replay a research date using documented releases or current revisions. Save local snapshots and compare dates, coverage, units and methods.
+- Scan equity and credit pressures, trace 25Δ quotes across expirations, and save custom charts. Study historical events with explicit entry times, missing observations and sample counts.
+- Review changes since a saved radar baseline and narrow alerts to an issuer or watchlist. Six new read-only [MCP tools](docs/mcp.md) bring the total to 16.
+
+### Corrections and upgrade
+
+- The CDS widening alert retains eligible comparison dates independently of the selected return horizon. Snapshot charts keep different option tenor methods separate, including on days without a CDS trade.
+- Close the app and [back up local data](docs/replay.md#备份与恢复) before upgrading. Earlier databases cannot reconstruct unrecorded release times. Missing evidence remains **N/A**.
+- **THETADATA FREE EOD · 1-DAY DELAYED**. IV and Delta are local BSM estimates. Windows x64 requires WebView2 and is unsigned. The macOS 15+ Apple Silicon build uses an ad-hoc signature without notarization.
+
+### 中文更新说明
+
+- 在「数据总览」打开离线跨资产案例，跟随虚构发行人 LAB-X 核对股债信号、期权报价和数据缺口。
+- 新增历史回放、双日期快照对比、股债扫描、自定义图表、波动率研究和事件研究。只读 MCP 工具增至 16 个。
+- 修复短收益窗口遗漏 CDS 基准、快照图表混用期权期限口径的问题。升级前请先退出应用，备份本地数据库和设置。
+
 ## [v0.1.0](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/tag/v0.1.0) · 2026-12-24
 
 **US Cross-Asset Market Monitor** brings US dollar liquidity, options, credit, index valuations and positioning together in a local dashboard. The web app, desktop clients, API and read-only MCP adapter share version `0.1.0`.

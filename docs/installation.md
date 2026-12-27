@@ -20,7 +20,7 @@ In a second terminal at the repository root, run `cd frontend`, `npm ci` and `np
 
 ### First visit
 
-- **[Try the cross-asset case](http://127.0.0.1:3000/?demo=case)** opens a fixed, offline lesson in the current source. Follow Scan → Option wings → Credit → Compare → Gaps. Inspect liquidity, valuation and positioning from the comparison. **Exit demo** returns to Overview. The lesson has no export or write actions.
+- **[Try the cross-asset case](http://127.0.0.1:3000/?demo=case)** opens a fixed, offline lesson in v0.2.0. Follow Scan → Option wings → Credit → Compare → Gaps. Inspect liquidity, valuation and positioning from the comparison. **Exit demo** returns to Overview. The lesson has no export or write actions.
 - **Set up my data** lists each module’s sources, capabilities, history requirements, observation dates and diagnostics using local reads. This check does not test provider connectivity. Start with the defaults. No sync or notification settings change.
 - **[Try in-memory options demo](http://127.0.0.1:3000/options?demo=1)** keeps the original local API workflow. Older release packages may have only this demo.
 
@@ -56,16 +56,16 @@ Set `AUTO_SYNC_ON_OPEN=true` in `.env` and restart to enable this check. `DATA_P
 
 ## Apple Silicon macOS desktop
 
-Get the Apple Silicon DMG from [GitHub Releases](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/tag/v0.1.0). See the [bilingual installation, backup and build guide](macos.md). Quit the app before replacing it. macOS keeps the database and local overrides under `~/Library/Application Support/USQuantTerminal/`. Default builds use ad-hoc signatures without notarization.
+Get the Apple Silicon DMG from [GitHub Releases](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/tag/v0.2.0). See the [bilingual installation, backup and build guide](macos.md). Quit the app before replacing it. macOS keeps the database and local overrides under `~/Library/Application Support/USQuantTerminal/`. Default builds use ad-hoc signatures without notarization.
 
 Mac 用户请按[中文安装与升级说明](macos.md)核验镜像并拖入「应用程序」。退出后备份用户目录，再替换应用，个人配置与历史独立保存。
 
 ## Windows desktop
 
-Download the Windows x64 ZIP and `SHA256.txt` from [GitHub Releases](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/tag/v0.1.0). With the portable ZIP and `SHA256.txt` in the same folder, run these PowerShell commands before extracting the portable ZIP.
+Download the Windows x64 ZIP and `SHA256.txt` from [GitHub Releases](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/tag/v0.2.0). With the portable ZIP and `SHA256.txt` in the same folder, run these PowerShell commands before extracting the portable ZIP.
 
 ```powershell
-$archive = "USCrossAssetMarketMonitor-v0.1.0-windows-x64.zip"
+$archive = "USCrossAssetMarketMonitor-v0.2.0-windows-x64.zip"
 $expected = ((Get-Content -LiteralPath SHA256.txt -Raw) -split '\s+')[0]
 if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $expected) { throw "Checksum mismatch" }
 ```

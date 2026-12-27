@@ -133,7 +133,7 @@ def _health(info, instance):
     legacy = re.fullmatch(r"0\.2\.[0-9]{1,4}", info["version"])
     if "application" in info:
         require(
-            (info["application"] == "us-cross-asset-market-monitor" and re.fullmatch(r"0\.1\.[0-9]{1,4}", info["version"]))
+            (info["application"] == "us-cross-asset-market-monitor" and re.fullmatch(r"0\.[12]\.[0-9]{1,4}", info["version"]))
             or (info["application"] == "us-cross-asset-quant-terminal" and legacy),
             "BACKEND_MISMATCH",
         )

@@ -6,7 +6,7 @@
 
 [简体中文](README.zh-CN.md) · [Downloads](#desktop-downloads) · [Quick start](#quick-start) · [Gallery](docs/gallery.md) · [Data sources](docs/installation.md#data-configuration) · [Methods](docs/methodology.md) · [API](docs/api.md) · [MCP](docs/mcp.md)
 
-[![v0.1.0](https://img.shields.io/badge/version-v0.1.0-087f8c)](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/tag/v0.1.0)
+[![v0.2.0](https://img.shields.io/badge/version-v0.2.0-087f8c)](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/tag/v0.2.0)
 [![CI](https://github.com/imba-zzc/us-cross-asset-market-monitor/actions/workflows/ci.yml/badge.svg)](https://github.com/imba-zzc/us-cross-asset-market-monitor/actions/workflows/ci.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-208778)](LICENSE)
 ![Python 3.13](https://img.shields.io/badge/Python-3.13-3572a5)
@@ -22,14 +22,14 @@ Run the dashboard in a browser, on Windows x64 or on an Apple Silicon Mac. The i
 
 | Platform | Download | Verify | Installation |
 |---|---|---|---|
-| Windows x64 | **[Portable ZIP](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/download/v0.1.0/USCrossAssetMarketMonitor-v0.1.0-windows-x64.zip)** | [SHA-256](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/download/v0.1.0/SHA256.txt) | Extract the entire folder and run `USCrossAssetMarketMonitor.exe`. Requires Microsoft Edge WebView2. |
-| macOS 15+ · Apple Silicon | **[DMG](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/download/v0.1.0/USCrossAssetMarketMonitor-v0.1.0-macos-arm64.dmg)** | [SHA-256](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/download/v0.1.0/SHA256-macos-arm64.txt) | Open the image and drag `USCrossAssetMarketMonitor.app` to Applications. |
+| Windows x64 | **[Portable ZIP](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/download/v0.2.0/USCrossAssetMarketMonitor-v0.2.0-windows-x64.zip)** | [SHA-256](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/download/v0.2.0/SHA256.txt) | Extract the entire folder and run `USCrossAssetMarketMonitor.exe`. Requires Microsoft Edge WebView2. |
+| macOS 15+ · Apple Silicon | **[DMG](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/download/v0.2.0/USCrossAssetMarketMonitor-v0.2.0-macos-arm64.dmg)** | [SHA-256](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/download/v0.2.0/SHA256-macos-arm64.txt) | Open the image and drag `USCrossAssetMarketMonitor.app` to Applications. |
 
 Both packages include the runtime. Verify the checksum before opening the download. The Windows app is unsigned. The Mac app uses an ad-hoc signature without Apple notarization, so Gatekeeper may block it.
 
-[v0.1.0 release notes](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/tag/v0.1.0) · [Desktop build source](https://github.com/imba-zzc/us-cross-asset-market-monitor/tree/15f32a7aabbeba0e60ead11e93ddf5137cd3eb15) · [Windows verification](docs/installation.md#windows-desktop) · [Mac installation](docs/macos.md#install-and-run) · [Mac verification report](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/download/v0.1.0/verification-macos-arm64.json)
+[v0.2.0 release notes](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/tag/v0.2.0) · [Desktop build source](https://github.com/imba-zzc/us-cross-asset-market-monitor/tree/v0.2.0) · [Windows verification](docs/installation.md#windows-desktop) · [Mac installation](docs/macos.md#install-and-run) · [Mac verification report](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/download/v0.2.0/verification-macos-arm64.json)
 
-The current source adds **EN → Overview → Try the cross-asset case**. Older packages can use **Try in-memory options demo**. Neither requires credentials.
+Before upgrading, close the app and [back up your database and settings](docs/replay.md#备份与恢复). In v0.2.0, choose **EN → Overview → Try the cross-asset case** to explore the new tools offline without credentials.
 
 ## Preview
 

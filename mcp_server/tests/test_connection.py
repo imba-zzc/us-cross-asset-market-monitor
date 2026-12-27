@@ -10,7 +10,7 @@ from quant_terminal_mcp.errors import Fault
 
 HEALTH = dict(
     status="healthy",
-    version="0.1.0",
+    version="0.2.0",
     application="us-cross-asset-market-monitor",
     provider_name=client.REAL,
     provider_configured=False,
@@ -58,6 +58,11 @@ def test_discovery(monkeypatch, tmp_path):
             discover()
 
 
+@pytest.mark.parametrize("version", ["0.1.0", "0.2.0", "0.2.1"])
+def test_monitor_versions(version):
+    client._health({**HEALTH, "version": version}, None)
+
+
 @pytest.mark.anyio
 async def test_restart(monkeypatch, tmp_path):
     from desktop_app import DesktopDiscovery
@@ -86,8 +91,8 @@ async def test_restart(monkeypatch, tmp_path):
     "error,code",
     [
         ({"version": "9.0.0"}, "BACKEND_MISMATCH"),
-        ({"version": "0.2.0"}, "BACKEND_MISMATCH"),
-        ({"application": "us-cross-asset-quant-terminal"}, "BACKEND_MISMATCH"),
+        ({"version": "0.3.0"}, "BACKEND_MISMATCH"),
+        ({"application": "us-cross-asset-quant-terminal", "version": "0.1.0"}, "BACKEND_MISMATCH"),
         ({"status": "down"}, "BACKEND_MISMATCH"),
         ({"provider_name": "other"}, "BACKEND_MISMATCH"),
         ("redirect", "INVALID_RESPONSE"),

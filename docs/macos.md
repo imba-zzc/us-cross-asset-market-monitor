@@ -6,7 +6,7 @@
 
 首页汇总美元流动性、期权波动率、5Y CDS、指数估值与 CTA/CFTC 仓位，可查看各数据源的日期、覆盖率和过期状态。「跨资产对比」提供数据对照、日历与简报。回测和组合风控位于右侧「扩展工具」，策略损益沙盒在期权标的详情中默认折叠。
 
-支持目标为原生 Apple Silicon arm64。当前构建将最低系统声明为 macOS 15.0，已在 macOS 15.8.3 验证发布包。构建时检查 Mach-O 架构、部署目标和链接依赖。未逐一验证其他系统小版本、Intel 或 Rosetta。
+支持目标为原生 Apple Silicon arm64。当前构建将最低系统声明为 macOS 15.0，各版本验证环境见相应发行页的 `verification-macos-arm64.json`。构建时检查 Mach-O 架构、部署目标和链接依赖。未逐一验证其他系统小版本、Intel 或 Rosetta。
 
 **默认构建仅供测试，未使用 Developer ID 签名，未公证。** 本机生成的副本可启动，下载后的副本可能被 Gatekeeper 拒绝。遇到系统拦截请停止安装，向维护者索取已签名、公证且来源可信的版本。请保留系统安全设置。
 
@@ -38,7 +38,7 @@
 
 **Overview** brings together US liquidity, options volatility, 5Y CDS, valuations and CTA/CFTC positions. Check dates and coverage there. **Cross-Asset** contains comparisons, the calendar and data health. Expand **Extended Tools** for backtests and portfolio risk. Expand **Strategy Sandbox** inside an Options symbol’s detail drawer.
 
-This build targets native arm64 on Apple Silicon. The declared minimum is macOS 15.0. The release build was tested on macOS 15.8.3. Intel, universal2 and other OS versions remain unverified. Developer builds use an ad-hoc signature without Developer ID or notarization. A downloaded copy can be blocked by Gatekeeper. If blocked, request a trusted notarized build and leave the system protections in place.
+This build targets native arm64 on Apple Silicon. The declared minimum is macOS 15.0. See `verification-macos-arm64.json` on each release for the tested OS version. Intel, universal2 and other OS versions remain unverified. Developer builds use an ad-hoc signature without Developer ID or notarization. A downloaded copy can be blocked by Gatekeeper. If blocked, request a trusted notarized build and leave the system protections in place.
 
 1. Verify the build source. In the extracted artifact folder run `shasum -a 256 -c SHA256-macos-arm64.txt`. Open the verified DMG, drag the app to Applications, eject the image and launch from Applications. The app contains its own Python runtime and static frontend.
 2. Select **EN → Overview → Try in-memory options demo**. Check **DEMO DATA**, open **NVDA** and expand **View Bracketing Quotes** on both wings. Other modules require their own data. **THETADATA FREE EOD · 1-DAY DELAYED** applies to observed option quotes. IV and Delta are local BSM estimates. Keep automatic updates disabled for offline use.
