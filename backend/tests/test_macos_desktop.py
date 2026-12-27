@@ -22,6 +22,26 @@ from app import config
 from app.services.desktop_notifications import deliver
 
 
+def test_stage_only_public_lesson_json(tmp_path, monkeypatch):
+    import shutil
+
+    source = tmp_path / "source"
+    shutil.copytree(
+        ROOT / "frontend", source,
+        ignore=shutil.ignore_patterns("node_modules", ".next", "out", ".env*", "*.local.json", "*.tsbuildinfo"),
+    )
+    lesson = Path("src/components/lesson/case.json")
+    (source / lesson.parent / "settings.local.json").write_text("{}")
+    (source / lesson.parent / "untracked.json").write_text("{}")
+    monkeypatch.setattr(build_macos, "FRONTEND_DIR", source)
+    clean = Mock()
+    monkeypatch.setattr(build_macos, "check_clean", clean)
+    target = build_macos.stage_frontend(tmp_path)
+    clean.assert_any_call(source / lesson, "frontend/" + lesson.as_posix())
+    assert (target / lesson).read_bytes() == (source / lesson).read_bytes()
+    assert list((target / "src").rglob("*.json")) == [target / lesson]
+
+
 def test_paths_and_macos_config(tmp_path, monkeypatch):
     assert build_macos.NAME == "USCrossAssetMarketMonitor"
     home = tmp_path / "中文 用户"

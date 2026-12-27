@@ -121,7 +121,7 @@ def check_frontend(out):
                 raise ValueError("Unexpected private frontend input")
 
 
-def build_frontend(stage):
+def stage_frontend(stage):
     # Next auto-loads .env* from its project directory. Give it a fresh directory, even locally.
     target = stage / "frontend"
     target.mkdir()
@@ -134,9 +134,10 @@ def build_frontend(stage):
         "postcss.config.js",
         "tailwind.config.js",
         "public/favicon.ico",
+        "src/components/lesson/case.json",
     ):
         check_clean(FRONTEND_DIR / item, f"frontend/{item}")
-        (target / item).parent.mkdir(exist_ok=True)
+        (target / item).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(FRONTEND_DIR / item, target / item)
     for path in (FRONTEND_DIR / "src").rglob("*"):
         if path.is_symlink():
@@ -147,6 +148,11 @@ def build_frontend(stage):
                 raise ValueError("Private frontend source")
             (target / relative).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(path, target / relative)
+    return target
+
+
+def build_frontend(stage):
+    target = stage_frontend(stage)
     (target / "node_modules").symlink_to(FRONTEND_DIR / "node_modules", target_is_directory=True)
     subprocess.run(["npm", "run", "build"], cwd=target, env=environment(), check=True, timeout=600)
     check_frontend(target / "out")
