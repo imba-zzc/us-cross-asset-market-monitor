@@ -12,6 +12,8 @@ from .base import MarketDataProvider
 from ..analytics.market_calendar import previous_us_trading_day
 from ..analytics.pricing import bsm_price
 
+DEMO_LABEL = "DEMO DATA · SYNTHETIC INPUTS ONLY · 虚构教学数据，非市场观测"
+
 # Baseline spots and base volatilities for demonstration universe
 MOCK_BASE_DATA: Dict[str, Dict[str, float]] = {
     "AAPL": {"spot": 228.50, "base_iv": 0.28, "skew": 0.025},
@@ -83,6 +85,10 @@ class MockMarketDataProvider(MarketDataProvider):
     All outputs are explicitly labeled as DEMO DATA.
     """
 
+    def __init__(self, universe: Optional[Dict[str, Dict[str, float]]] = None):
+        # A teaching scenario can supply a private universe without changing the options demo.
+        self._universe = MOCK_BASE_DATA if universe is None else universe
+
     def is_configured(self) -> bool:
         return True
 
@@ -102,7 +108,7 @@ class MockMarketDataProvider(MarketDataProvider):
         return previous_us_trading_day().strftime("%Y-%m-%d")
 
     def get_underlying_eod(self, symbol: str, valuation_date: str) -> StockEODObservation:
-        data = MOCK_BASE_DATA.get(symbol)
+        data = self._universe.get(symbol)
         if not data or data["spot"] <= 0:
             raise ValueError(f"No mock data for {symbol}")
 
@@ -125,7 +131,7 @@ class MockMarketDataProvider(MarketDataProvider):
         )
 
     def get_expirations(self, symbol: str, valuation_date: str) -> List[str]:
-        data = MOCK_BASE_DATA.get(symbol)
+        data = self._universe.get(symbol)
         if not data or data["spot"] <= 0:
             return []
 
@@ -144,7 +150,7 @@ class MockMarketDataProvider(MarketDataProvider):
         expiration: str,
         valuation_date: str
     ) -> List[OptionEODObservation]:
-        data = MOCK_BASE_DATA.get(symbol)
+        data = self._universe.get(symbol)
         if not data or data["spot"] <= 0:
             return []
 

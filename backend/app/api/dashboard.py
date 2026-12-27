@@ -5,9 +5,12 @@ from typing import Optional
 from fastapi import APIRouter, Depends, Header, Query
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
+from .cds_export import comparison_columns, comparison_values
 from ..db.database import get_db
 from ..db.repository import get_available_dates
 from ..models.dashboard import DashboardResponse
+from ..models.metrics import OPTION_SOURCE
+from ..providers.mock import DEMO_LABEL
 from ..services.dashboard_service import get_dashboard_data
 
 router = APIRouter(tags=["Dashboard"])
@@ -51,6 +54,7 @@ def export_dashboard_csv(
     db: Session = Depends(get_db),
 ):
     data = get_dashboard_data(db, valuation_date=valuation_date, force_mock=force_mock)
+    demo = data.provider.plan == "Demo"
     buf = io.StringIO()
     writer = csv.writer(buf)
     writer.writerow([
@@ -100,6 +104,9 @@ def export_dashboard_csv(
         "cross_sectional_percentile",
         "skew_rank_52w",
         "skew_range_source",
+        "cds_change_5d_bps", "cds_change_30d_bps",
+        *comparison_columns(("5d", "30d")),
+        *(["demo_notice"] if demo else []),
     ])
     for item in data.items:
         writer.writerow([
@@ -149,9 +156,12 @@ def export_dashboard_csv(
             item.cross_sectional_percentile,
             item.skew_rank_52w,
             item.skew_range_source or "",
+            item.cds_change_5d_bps, item.cds_change_30d_bps,
+            *comparison_values(item.cds_changes, ("5d", "30d")),
+            *([f"{DEMO_LABEL} · Real feed convention / 真实行情口径 · {OPTION_SOURCE}"] if demo else []),
         ])
 
-    filename = f"options_skew_{data.valuation_date or 'latest'}.csv"
+    filename = ("DEMO_" if demo else "") + f"options_skew_{data.valuation_date or 'latest'}.csv"
     return StreamingResponse(
         iter([buf.getvalue()]),
         media_type="text/csv; charset=utf-8",

@@ -1,6 +1,7 @@
 from __future__ import annotations
 from typing import Optional, List, Literal, Any, Dict
 from pydantic import BaseModel, Field
+from .cds import CdsChange
 from .market_data import ProviderMetadata
 
 class ContractDetail(BaseModel):
@@ -156,6 +157,7 @@ class TickerSkewRecord(BaseModel):
     # Cross-Asset 5Y CDS Linkage (populated when symbol overlaps CDS universe)
     cds_symbol: Optional[str] = None
     cds_5y_bps: Optional[float] = None
+    cds_changes: Dict[str, CdsChange] = Field(default_factory=dict)
     cds_change_5d_bps: Optional[float] = None
     cds_change_30d_bps: Optional[float] = None
 

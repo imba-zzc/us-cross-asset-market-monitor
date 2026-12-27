@@ -24,6 +24,8 @@ import {
   Tooltip,
   CartesianGrid,
 } from 'recharts';
+import { ModelEvidence, residualTone } from '../analytics/ModelEvidence';
+import { CdsAudit } from './CdsMove';
 import { CdsDailyObservation, CdsEntityOverview } from '../../types/cds';
 import { fetchCdsEntityHistory } from '../../lib/cdsApi';
 import { useTheme } from '../ThemeProvider';
@@ -181,6 +183,8 @@ export const CdsAuditDrawer: React.FC<CdsAuditDrawerProps> = ({
             </div>
           </div>
 
+          <CdsAudit changes={entity.cds_changes} />
+
           {/* Multi-Tenor Credit Curve (1Y / 3Y / 5Y / 10Y) */}
           {(entity.spread_1y_bps != null ||
             entity.spread_3y_bps != null ||
@@ -307,13 +311,7 @@ export const CdsAuditDrawer: React.FC<CdsAuditDrawerProps> = ({
                 <div className="p-2 rounded bg-white dark:bg-[#070c17] border border-slate-200 dark:border-slate-800">
                   <div className="text-[10px] text-slate-500">{t('信用溢价残差 (实际−理论)', 'Credit Residual')}</div>
                   <div
-                    className={`text-sm font-bold mt-0.5 ${
-                      (entity.merton_residual_bps ?? 0) > 10
-                        ? 'text-rose-600 dark:text-rose-400'
-                        : (entity.merton_residual_bps ?? 0) < -10
-                        ? 'text-emerald-600 dark:text-emerald-400'
-                        : 'text-slate-700 dark:text-slate-200'
-                    }`}
+                    className={`text-sm font-bold mt-0.5 ${residualTone(entity.merton)}`}
                   >
                     {entity.merton_residual_bps != null
                       ? `${entity.merton_residual_bps >= 0 ? '+' : ''}${entity.merton_residual_bps.toFixed(1)} bp`
@@ -323,6 +321,8 @@ export const CdsAuditDrawer: React.FC<CdsAuditDrawerProps> = ({
               </div>
             </div>
           )}
+
+          <ModelEvidence model={entity.merton} />
 
           {/* Cross-Asset Options Skew / IV Linkage Card */}
           {entity.options_symbol && (
@@ -334,6 +334,9 @@ export const CdsAuditDrawer: React.FC<CdsAuditDrawerProps> = ({
                     `Cross-Asset Equity Options Surface (${entity.options_symbol})`
                   )}
                 </div>
+                <p className="text-[11px] text-slate-600 dark:text-slate-400">
+                  THETADATA FREE EOD · 1-DAY DELAYED · {t('IV 和 Delta 为本地 BSM 估算', 'Local BSM estimates for IV and Delta')}
+                </p>
                 <div className="text-xs text-slate-800 dark:text-slate-200 mt-0.5 flex flex-wrap gap-3">
                   <span>
                     IV Rank: <strong>{entity.options_iv_rank != null ? Math.round(entity.options_iv_rank) : 'N/A'}</strong>

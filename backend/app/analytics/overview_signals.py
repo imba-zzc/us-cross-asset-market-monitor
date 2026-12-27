@@ -4,10 +4,10 @@ from datetime import date
 from urllib.parse import quote
 
 from ..config import settings
-from .market_calendar import add_us_business_days, is_us_equity_trading_day
+from ..models.metrics import OPTION_SOURCE
+from .equity_credit import decision_reference
 from .quality import finite_or_none, positive
 
-OPTION_SOURCE = "THETADATA FREE EOD · 1-DAY DELAYED · Local BSM IV / Δ"
 SEVERITY = {"critical": 0, "warning": 1, "info": 2}
 
 
@@ -91,72 +91,43 @@ def option_signals(records):
 def divergence_signals(today, pairs, days):
     for p in pairs:
         day = p["latest_option_date"]
-        if not day or day != p["latest_cds_date"] or p["cds_stale"]:
-            continue
-        observed = date.fromisoformat(day)
-        if observed >= today or not is_us_equity_trading_day(observed):
-            continue
-        # Expiry is the first business session over the limit, even on a holiday weekend.
-        if today >= add_us_business_days(
-            observed, settings.OPTIONS_MAX_SESSIONS + 1
-        ) or today >= add_us_business_days(observed, settings.CREDIT_MAX_SESSIONS + 1, bond_calendar=True):
+        decision = p["divergence"]
+        if decision["evaluated_on"] != today.isoformat():
             continue
         symbol = p["option_symbol"]
         href = "/analytics?tab=cross-asset&symbol=" + quote(symbol, safe="")
         if days != 180:
             href += f"&lookback={days}"
         source = "DTCC × " + OPTION_SOURCE
-        kind = p["divergence_signal"]
-        z = finite_or_none(p["divergence_z"])
-        leading = kind in ("credit_leading_stress", "options_leading_stress")
-        extreme = z is not None and abs(z) >= settings.ALERT_DIVERGENCE_Z
-        if positive(p["put_25d_iv_pct"]) and (leading or extreme):
+        if decision["severity"]:
             titles = {
-                "credit_leading_stress": ("信用压力领先", "Credit leads stress"),
-                "options_leading_stress": ("期权压力领先", "Options lead stress"),
+                "credit": ("信用相对承压", "Relative credit stress"),
+                "options": ("期权相对承压", "Relative options stress"),
             }
-            label, value, ref = "CDS − Put IV · Z", z, f"{days}D · Z(CDS) − Z(25Δ IV)"
-            if z is None:
-                label, value, ref = (
-                    "CDS 5D · bp",
-                    finite_or_none(p["cds_change_5d_bps"]),
-                    f"≥ {settings.ALERT_CDS_WIDENING_BPS:g} bp",
-                )
-            if value is not None:
-                yield signal(
-                    "credit",
-                    symbol,
-                    kind if leading else "divergence_z",
-                    titles.get(kind, ("股债背离", "Equity–credit divergence")),
-                    label,
-                    value,
-                    ref,
-                    day,
-                    source,
-                    href,
-                    "critical" if extreme else "warning",
-                    abs(z) / settings.ALERT_DIVERGENCE_Z
-                    if z is not None
-                    else abs(value) / settings.ALERT_CDS_WIDENING_BPS
-                    if settings.ALERT_CDS_WIDENING_BPS > 0
-                    else None,
-                )
-        resid = finite_or_none(p["merton_residual_bps"])
-        if positive(p["atm_iv_pct"]) and resid is not None and abs(resid) >= settings.ALERT_MERTON_ABS_BPS:
-            yield signal(
-                "credit",
-                symbol,
-                "merton_residual",
-                ("Merton 残差异常", "Large Merton residual"),
-                "CDS − Merton · bp",
-                resid,
-                f"{days}D · |Δ| ≥ {settings.ALERT_MERTON_ABS_BPS:g} bp",
-                day,
-                source,
-                href,
-                "warning",
-                abs(resid) / settings.ALERT_MERTON_ABS_BPS,
+            move = decision["primary_metric"] == "cds_change_5d_bps"
+            threshold = decision["thresholds"]["cds_5d_bps" if move else "critical_abs_z"]
+            value = decision["evidence"][decision["primary_metric"]]
+            row = signal(
+                "credit", symbol,
+                p["divergence_signal"] if decision["direction"] in titles else "divergence_z",
+                titles.get(decision["direction"], ("股债标准分差", "Equity–credit Z difference")),
+                "CDS 5D · bp" if move else "Z(CDS) − Z(25Δ Put IV)", value,
+                decision_reference(decision), day, source, href, decision["severity"],
+                abs(value) / threshold if threshold > 0 else None,
             )
+            yield dict(row, metric_id=decision["primary_metric"], divergence=decision)
+        if p["merton_alert"]:
+            resid = p["merton_residual_bps"]
+            threshold = p["merton_alert_threshold_bps"]
+            model = p["merton"]
+            row = signal(
+                "credit", symbol, "merton_residual",
+                ("Merton 残差异常", "Large Merton residual"),
+                "CDS − Merton · bp", resid,
+                f"{days}D · {model['method_version']} · |Δ| ≥ {threshold:g} bp · t < {model['expires_on']}",
+                model["sample_end"], source, href, "warning", abs(resid) / threshold,
+            )
+            yield dict(row, metric_id=model["metric_id"], merton=model, merton_alert_threshold_bps=threshold)
 
 
 def macro_signals(today, liquidity, valuation, positioning, dashboard):

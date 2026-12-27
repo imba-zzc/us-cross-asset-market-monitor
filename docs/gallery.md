@@ -6,9 +6,51 @@ The dashboard brings five markets together in **Overview**. Check dates, movers,
 
 「数据总览」汇总五大市场数据，可先核对观测日、异动、日历和覆盖情况，再进入明细。回测和组合风控在「跨资产对比 → 扩展工具」中。策略损益沙盒位于期权详情抽屉，默认折叠。
 
-All 12 screenshots use synthetic inputs. Choose **Try in-memory options demo** in Overview to explore Options. The other views use isolated, offline test data. Feed names identify the intended sources. Missing observations appear as **N/A**.
+**DEMO DATA · SYNTHETIC INPUTS ONLY · 虚构教学数据，非市场观测**
 
-这 12 张截图均使用合成数据。在「数据总览」点击「体验期权内存 Demo」可查看期权模块。其他页面使用隔离的离线测试数据。图中的数据源名称指明模块使用的接口，缺失值显示为 **N/A**。
+## Offline cross-asset case · 离线跨资产案例
+
+Choose **Try the cross-asset case** in Overview. These six captures use the [fixed LAB-X lesson](methodology.md#cross-asset-lesson-v1) in the static build. No account or sync is required. Use **Exit demo** at any step to return to local data.
+
+在当前源码的「数据总览」选择「体验跨资产案例」。以下六张截图来自同一份虚构样本。按[一分钟脚本和复核路径](first-run.zh-CN.md)操作，随时可从顶部退出。
+
+| Spot risk · 中文深色 | The same inputs · English light |
+|:---:|:---:|
+| [![五张卡片各自保留观测日期](assets/lesson-home-zh.png)](assets/lesson-home-zh.png) | [![Credit and put IV on matched dates](assets/lesson-home-en.png)](assets/lesson-home-en.png) |
+
+### Scan · 股债扫描
+
+Credit is 3.50 standard deviations above its mean. Put IV is 1.19 above its own. The chart leaves a break on June 4.
+
+最后 30 个共同交易日有 29 个有效配对。6 月 4 日缺少信用成交，图中保留断点。
+
+![DEMO DATA · SYNTHETIC INPUTS ONLY · 同日配对与滚动分差](assets/lesson-scan-zh.png)
+
+### Evidence · 两翼与信用依据
+
+Inspect the two contracts on each side. Put IV minus call IV gives 3.6874 vol points. Open **Credit** to see why a flat day can coexist with a 35 bp rise from the earlier baseline.
+
+先看两翼各两张报价，再看信用基准日。1D 为 0 bp，5D 实际相隔 7 天，增加 35 bp。真实期权口径为 **THETADATA FREE EOD · 1-DAY DELAYED**。IV 和 Delta 均由本地 BSM 估算。
+
+![DEMO DATA · SYNTHETIC INPUTS ONLY · 看跌与看涨插值报价](assets/lesson-wings-zh.png)
+
+### Compare and check gaps · 对比快照与核对缺口
+
+Open any metric to see its inputs. The four positions offset in A. B lacks YM, so the total and change remain unavailable.
+
+逐行核对观测日。A 的仓位合计为零，B 缺 YM，合计与差值均为 N/A。点击缺口可回到对应证据。
+
+| Two snapshots · 两次教学快照 | Missing and zero · 缺失与零值 |
+|:---:|:---:|
+| [![B minus A by observation date and unit](assets/lesson-compare-en.png)](assets/lesson-compare-en.png) | [![Missing credit print and report versus measured zeros](assets/lesson-gaps-en.png)](assets/lesson-gaps-en.png) |
+
+## Earlier module previews · 原模块图集
+
+**DEMO DATA · SYNTHETIC INPUTS ONLY · 虚构教学数据，非市场观测**
+
+The original 12 images below also use isolated synthetic inputs. **Try in-memory options demo** opens the original radar via the local API. The other examples used offline test fixtures. Feed names describe the intended sources.
+
+以下保留原有 12 张离线测试截图，部分旧界面没有新版教学横幅。「体验期权内存 Demo」仍可通过本地 API 打开原雷达。数据源名称说明字段来源，图中数值均为虚构。
 
 [Options / 期权](#options) · [Credit / 信用](#credit) · [Liquidity / 流动性](#liquidity) · [Valuation / 估值](#valuation) · [Positioning / 仓位](#positioning) · [Cross-Asset / 跨资产对比](#cross-asset)
 

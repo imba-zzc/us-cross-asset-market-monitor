@@ -40,6 +40,7 @@ class Preferences:
             return open(url, ...other);
           };
           const send = values => window.webkit.messageHandlers.uqt.postMessage(JSON.stringify(values));
+          window.addEventListener('uqt-chart-export', e => send({chart: e.detail}));
           window.addEventListener('uqt-preference', e => send(e.detail));
           document.addEventListener('DOMContentLoaded', () => {
             document.documentElement.dataset.uqt = 'macos';

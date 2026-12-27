@@ -17,7 +17,7 @@ import pytest
 import uvicorn
 
 from app.main import app
-from synthetic import seed, END, EVALUATION, DAY
+from synthetic import seed, seed_research, END, EVALUATION, DAY, RESEARCH, STUDY
 from test_contract import DEMO, direct
 
 NAMES = {
@@ -31,6 +31,12 @@ NAMES = {
     "get_index_valuation",
     "get_positioning",
     "evaluate_option_strategy",
+    "compare_market_snapshots",
+    "get_data_provenance",
+    "scan_divergences",
+    "explain_signal",
+    "find_similar_regimes",
+    "run_event_study",
 }
 MARKER = "PRIVATE_SENTINEL_DO_NOT_ECHO"
 
@@ -93,6 +99,7 @@ async def test_stdio(entry, db, readonly, tmp_path, monkeypatch):
     monkeypatch.setattr(stdio, "_parse_line", capture)
     monkeypatch.setattr(stdio, "_create_platform_compatible_process", record)
     seed(db)
+    seed_research(db)
     readonly()
     probe = socket.socket()
     probe.bind(("127.0.0.1", 0))
@@ -117,7 +124,7 @@ async def test_stdio(entry, db, readonly, tmp_path, monkeypatch):
             mode="auto" if entry == "module" else "legacy",
         ) as client:
             tools = (await client.list_tools()).tools
-            assert len(tools) == 10 and {t.name for t in tools} == NAMES
+            assert len(tools) == 16 and {t.name for t in tools} == NAMES
             validators = {}
             for tool in tools:
                 assert tool.description and tool.input_schema["additionalProperties"] is False
@@ -226,6 +233,32 @@ async def test_stdio(entry, db, readonly, tmp_path, monkeypatch):
                     [obj["provenance"]["dates"] for obj in (macro, val, pos)],
                     "NQ missing, total null",
                 )
+                # D. Reproduce one original alert and its uncertainty in a separate synthetic period.
+                await run("run_event_study", {**STUDY, "watchlist": MARKER}, "INVALID_INPUT")
+                explain = (await run("explain_signal", RESEARCH))["data"]
+                scan = (await run("scan_divergences", RESEARCH))["data"]
+                assert scan["cells"] == explain["cells"]
+                d = explain["decision"]
+                assert d["direction"] == "credit" and d["severity"] == "critical"
+                args = dict(**RESEARCH, mode="revised", metric_id="put_25d_iv_pct")
+                row = (await run("get_data_provenance", args))["data"]["reading"]
+                diff = await run("compare_market_snapshots", dict(
+                    a="2024-12-07", b=RESEARCH["as_of_date"], mode="revised", symbol="AMD",
+                    metric_id="put_25d_iv_pct",
+                ))
+                assert diff["data"]["rows"][0]["b"] == row
+                assert row["observation_date"] == d["last_pair_date"] and row["value"] == scan["cells"][0]["axis"]
+                near = (await run("find_similar_regimes", RESEARCH))["data"]["matches"]
+                assert near["neighbours"] and all(w["end"] < near["target"]["start"] for w in near["neighbours"])
+                report = (await run("run_event_study", STUDY))["data"]
+                events, window = report["events"], report["windows"][0]
+                assert events[0]["signal_date"] == d["last_pair_date"]
+                assert events[0]["outcomes"]["5"]["reason"] == "entry_after_cutoff"
+                assert events[0]["outcomes"]["5"]["return_pct"] is None
+                assert window["mean_pct"] == 0 and window["mean_ci95"] is None
+                print("D · SYNTHETIC ONLY", d["last_pair_date"], d["triggers"], d["sample_count"],
+                      "events", [e["signal_date"] for e in events], "5-session n", window["samples"],
+                      window["ci_reason"], "disjoint neighbours", [n["end"] for n in near["neighbours"]])
             await run("get_data_health", error="BACKEND_UNAVAILABLE")
     assert len(processes) == 1 and processes[0].returncode == 0
     assert len(lines) >= 16

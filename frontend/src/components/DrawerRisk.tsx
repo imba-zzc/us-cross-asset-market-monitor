@@ -1,5 +1,7 @@
+import { demoNotice } from '../lib/lesson';
 import React from 'react';
 import { TickerSkewRecord } from '../types/dashboard';
+import { CdsMove } from './cds/CdsMove';
 import { useLanguage } from './LanguageProvider';
 import Link from 'next/link';
 import { ShieldAlert, ExternalLink } from 'lucide-react';
@@ -109,6 +111,7 @@ export function DrawerRisk({ activeRecord, isDark }: Pick<Props, 'activeRecord'>
                       <XAxis dataKey="return_pct" tick={{ fontSize: 9 }} stroke="#64748b" tickFormatter={(v) => `${v}%`} />
                       <YAxis tick={false} axisLine={false} />
                       <Tooltip
+                        labelFormatter={activeRecord.provider?.startsWith('Mock') ? x => <div className="max-w-44 whitespace-normal">{demoNotice} · {x}%</div> : undefined}
                         contentStyle={{
                           backgroundColor: isDark ? '#091122' : '#fff',
                           borderColor: isDark ? '#1e3a5f' : '#cbd5e1',
@@ -150,22 +153,10 @@ export function DrawerCredit({ record }: Pick<Props, 'record'>) {
                 <strong className="text-slate-950 dark:text-white">
                   {record.cds_5y_bps.toFixed(1)} bps
                 </strong>
-                {record.cds_change_5d_bps != null && (
-                  <span
-                    className={`ml-2 text-xs font-bold ${
-                      record.cds_change_5d_bps > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'
-                    }`}
-                  >
-                    5D {record.cds_change_5d_bps >= 0 ? '+' : ''}
-                    {record.cds_change_5d_bps.toFixed(1)}bp
-                  </span>
-                )}
-                {record.cds_change_30d_bps != null && (
-                  <span className="ml-2 text-xs text-slate-500">
-                    30D {record.cds_change_30d_bps >= 0 ? '+' : ''}
-                    {record.cds_change_30d_bps.toFixed(1)}bp
-                  </span>
-                )}
+                <div className="flex flex-wrap gap-x-4 mt-1 text-xs">
+                  <CdsMove label="5D" change={record.cds_changes?.['5d']} />
+                  <CdsMove label="30D" change={record.cds_changes?.['30d']} />
+                </div>
               </div>
             </div>
           </div>

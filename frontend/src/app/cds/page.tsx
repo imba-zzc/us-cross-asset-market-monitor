@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { AlertTriangle, BellRing, CheckCircle2, Loader2, ShieldAlert, X } from 'lucide-react';
 import {
   CdsDashboardResponse,
@@ -10,6 +11,7 @@ import {
   fetchCdsDashboard,
   triggerCdsRefresh,
 } from '../../lib/cdsApi';
+import { CdsMove } from '../../components/cds/CdsMove';
 import { CdsHeader } from '../../components/cds/CdsHeader';
 import { CdsSummaryBar } from '../../components/cds/CdsSummaryBar';
 import { CdsTrendChart, ScaleMode } from '../../components/cds/CdsTrendChart';
@@ -28,7 +30,8 @@ export default function CdsMonitorPage() {
   const [error, setError] = useState<string | null>(null);
 
   // Chart & Filter Controls
-  const [lookbackDays, setLookbackDays] = useState<number>(365);
+  const requested = useSearchParams().get('lookback');
+  const [lookbackDays, setLookbackDays] = useState<number>(requested && /^\d+$/.test(requested) && Number(requested) <= 730 ? Number(requested) : 365);
   const [syncDays, setSyncDays] = useState<number>(365);
   const [selectedSymbols, setSelectedSymbols] = useState<string[]>(DEFAULT_SELECTED);
   const [scaleMode, setScaleMode] = useState<ScaleMode>('dual');
@@ -119,15 +122,8 @@ export default function CdsMonitorPage() {
   const creditAlerts = useMemo(() => {
     if (!data?.entities) return [];
     return data.entities
-      .filter(
-        (e) =>
-          e.category !== 'benchmark' &&
-          e.status !== 'unavailable' &&
-          ((e.change_5d_bps != null && e.change_5d_bps >= 15) ||
-            (e.change_30d_bps != null && e.change_30d_bps >= 25) ||
-            Boolean(e.is_curve_inverted))
-      )
-      .sort((a, b) => (b.change_30d_bps ?? 0) - (a.change_30d_bps ?? 0));
+      .filter(e => e.alert_reasons?.length)
+      .sort((a, b) => (b.change_30d_bps ?? -Infinity) - (a.change_30d_bps ?? -Infinity));
   }, [data]);
 
   return (
@@ -217,11 +213,12 @@ export default function CdsMonitorPage() {
                 >
                   <strong className="text-rose-700 dark:text-rose-300">{ent.symbol}</strong>{' '}
                   <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                    {ent.change_30d_bps != null && ent.change_30d_bps >= 25
-                      ? `30D +${ent.change_30d_bps.toFixed(0)}bp`
-                      : ent.change_5d_bps != null
-                      ? `5D +${ent.change_5d_bps.toFixed(0)}bp`
-                      : ''}
+                    {(['5d', '30d'] as const).map(period => {
+                      const change = ent.cds_changes?.[period];
+                      return ent.alert_reasons?.includes(period) &&
+                        <span key={period} className="ml-2"><CdsMove label={period.toUpperCase()} change={change} /></span>;
+                    })}
+                    {ent.alert_reasons?.includes('inverted') && t(' 曲线倒挂', ' Inverted')}
                   </span>
                 </button>
               ))}

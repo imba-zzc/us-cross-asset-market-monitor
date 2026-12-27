@@ -7,6 +7,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
+from .cds_export import comparison_columns, comparison_values
 from ..db.database import get_db
 from ..models.cds import CdsDashboardResponse, CdsEntityHistoryResponse
 from ..services.cds_service import cds_service
@@ -68,6 +69,7 @@ def export_cds_csv(
         "total_trades_count",
         "pricing_method",
         "data_source",
+        *comparison_columns(("1d", "5d", "30d")),
     ])
     for ent in dash.entities:
         writer.writerow([
@@ -103,6 +105,7 @@ def export_cds_csv(
             ent.total_trades_count,
             ent.pricing_method,
             ent.data_source,
+            *comparison_values(ent.cds_changes, ("1d", "5d", "30d")),
         ])
 
     filename = f"cds_5y_spreads_{dash.as_of_date or 'latest'}.csv"

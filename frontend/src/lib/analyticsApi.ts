@@ -20,7 +20,7 @@ export async function fetchCrossAsset(
   symbol?: string,
   signal?: AbortSignal
 ): Promise<CrossAssetResponse> {
-  const params = new URLSearchParams({ lookback_days: String(lookbackDays) });
+  const params = new URLSearchParams({ lookback_days: String(lookbackDays), include_watchlists: 'true' });
   if (symbol) params.append('symbol', symbol);
   const res = await fetch(`${BASE_URL}/api/analytics/cross-asset?${params.toString()}`, {
     cache: 'no-store',

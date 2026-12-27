@@ -92,6 +92,18 @@ def init_db(target_engine=None):
                     if col_name not in existing_cols:
                         conn.execute(text(f"ALTER TABLE option_skew_records ADD COLUMN {col_name} {col_type}"))
 
+                # Preserve a pre-upgrade last value before the first new upsert.
+                # updated_at documents a local write, never a public release.
+                conn.execute(text("""
+                    INSERT INTO macro_versions_v1
+                    (series_id, observation_date, revision_id, source, method_version, value, meta_json)
+                    SELECT m.series_id, m.obs_date, 'legacy-' || m.id, m.source, 'legacy-unversioned',
+                           m.value, m.meta_json
+                    FROM macro_liquidity_records m WHERE NOT EXISTS (
+                        SELECT 1 FROM macro_versions_v1 v
+                        WHERE v.series_id = m.series_id AND v.observation_date = m.obs_date
+                    )
+                """))
                 conn.commit()
         except SQLAlchemyError as e:
             logger.warning("SQLite schema migration failed: %s", type(e).__name__)

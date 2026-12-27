@@ -238,7 +238,9 @@ class ValuationService:
         years: int = 5,
         basis: str = "ex_financials",
         mode: str = "point_in_time",
+        *, as_of_date: Optional[datetime.date] = None,
     ) -> ValuationDashboardResponse:
+        today = as_of_date or us_eastern_today()
         norm_basis = "all" if str(basis).lower() == "all" else "ex_financials"
         norm_years = max(0, min(int(years), settings.VALUATION_MAX_YEARS))
 
@@ -246,17 +248,18 @@ class ValuationService:
         start_date: Optional[str] = None
         if norm_years > 0:
             query_days = int(norm_years * 366) + 400
-            start_date = (us_eastern_today() - datetime.timedelta(days=query_days)).isoformat()
+            start_date = (today - datetime.timedelta(days=query_days)).isoformat()
 
-        series_map = get_index_valuation_series_map(db, basis=("restated_" if mode == "restated" else "") + norm_basis, start_date=start_date)
-        last_synced_at = get_valuation_latest_updated_at(db)
+        series_map = get_index_valuation_series_map(db, basis=("restated_" if mode == "restated" else "") + norm_basis, start_date=start_date,
+                                                     end_date=as_of_date.isoformat() if as_of_date else None)
+        last_synced_at = None if as_of_date else get_valuation_latest_updated_at(db)
 
         response = build_valuation_dashboard(
             series_map=series_map,
             years=norm_years,
             basis=norm_basis,
             last_synced_at=last_synced_at,
-            today=us_eastern_today(),
+            today=today,
             stale_days=settings.VALUATION_STALE_DAYS,
         )
 

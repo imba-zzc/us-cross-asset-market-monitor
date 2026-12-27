@@ -696,6 +696,7 @@ def build_cftc_contract_card(
     rows: Sequence[Any],
     report_mode: CftcReportMode,
     stale_days: int = 12,
+    *, today: Optional[datetime.date] = None,
 ) -> CftcContractCard:
     focus_group = "leveraged_funds" if spec.report_type == "tff" else "managed_money"
     fg_zh = "杠杆基金 (Leveraged Funds)" if focus_group == "leveraged_funds" else "管理基金 / CTA (Managed Money)"
@@ -722,7 +723,7 @@ def build_cftc_contract_card(
     day = max(reports)
     latest = reports[day]
     report_date = day.isoformat()
-    is_stale = (datetime.date.today() - day).days > stale_days
+    is_stale = ((today or datetime.date.today()) - day).days > stale_days
 
     oi = _number(latest, "open_interest")
     f_net = _number(latest, "focus_net")

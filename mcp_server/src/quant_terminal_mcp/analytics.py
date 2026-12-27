@@ -2,7 +2,7 @@
 
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, field_validator
 
 from . import inputs as i
 from .client import Response, check_source
@@ -75,6 +75,126 @@ def compare(q: i.Compare, r: Response):
     )
 
 
+class CdsComparison(Record):
+    version: Literal["cds-change-v2", "credit-v1", "cross-v1"]
+    target_days: Literal[1, 5, 30]
+    end_date: i.Day | None
+    baseline_date: i.Day | None
+    actual_days: int | None
+    change_bps: float | None
+    status: Literal["exact", "within_window", "unavailable"]
+    reason: Literal[
+        "invalid_status", "missing_spread", "low_confidence", "unknown_confidence", "no_observation",
+        "closed_bond_session", "missing_prior_bond_session", "no_baseline_in_window"
+    ] | None
+
+
+class CdsChange(CdsComparison):
+    legacy: dict[Literal["credit-v1", "cross-v1"], CdsComparison]
+
+    @field_validator("legacy", mode="before")
+    @classmethod
+    def known_versions(cls, values):
+        require(isinstance(values, dict))
+        return {key: values[key] for key in ("credit-v1", "cross-v1") if key in values}
+
+
+class Sample(Record):
+    count: int = Field(ge=0)
+    last_date: i.Day | None
+
+
+class PairedSamples(Record):
+    put_25d_iv_pct: Sample
+    atm_iv_pct: Sample
+    raw_skew_vol: Sample
+
+
+class Thresholds(Record):
+    class_abs_z: float
+    critical_abs_z: float
+    min_pairs: int
+    cds_5d_bps: float
+    iv_rank_below: float
+
+
+class Evidence(Record):
+    cds_zscore: float | None
+    put_iv_zscore: float | None
+    divergence_z: float | None
+    iv_rank: i.Score | None
+    iv_rank_source: Literal["config_baseline", "db_rolling_52w"] | None
+    cds_change_5d_bps: float | None
+    baseline_date: i.Day | None
+    end_date: i.Day | None
+    actual_days: int | None
+    version: Literal["cds-change-v2"]
+
+
+Invalid = Literal["rejected_option", "invalid_status", "missing_spread", "low_confidence", "unknown_confidence",
+                  "missing_cds", "missing_option", "date_mismatch", "closed_equity_session",
+                  "not_available_yet", "expired", "missing_put_iv", "insufficient_pairs", "zero_variance"]
+Band = Literal["credit", "options", "neutral", "unavailable"]
+
+
+class Divergence(Record):
+    metric_id: Literal["divergence_z"]
+    unit: Literal["difference of z-scores"]
+    method_version: Literal["cds-put-z-diff-v1"]
+    evaluated_on: i.Day
+    lookback_days: int
+    sample_count: int
+    last_pair_date: i.Day | None
+    expires_on: i.Day | None
+    reason: Invalid | None
+    z_reason: Literal["insufficient_pairs", "zero_variance"] | None
+    direction: Band
+    critical_direction: Literal["credit", "options"] | None
+    z_band: Band
+    severity: Literal["warning", "critical"] | None
+    triggers: list[Literal["z_credit", "z_options", "cds_5d_and_iv_rank", "critical_abs_z"]]
+    primary_metric: Literal["cds_change_5d_bps", "divergence_z"]
+    thresholds: Thresholds
+    evidence: Evidence
+
+
+ModelFailure = Literal["no_paired_atm", "missing_atm_iv", "missing_rate", "calibration_failed", "pricing_failed"]
+
+
+class PairedModel(Record):
+    metric_id: Literal["merton_residual_bps"]
+    method_version: Literal["merton-paired-v1"]
+    option_source: Literal["THETADATA FREE EOD · 1-DAY DELAYED · Local BSM IV / Delta estimates"]
+    horizon_years: Literal[5]
+    window_start: i.Day | None
+    window_end: i.Day | None
+    sample_count: int
+    sample_start: i.Day | None
+    sample_end: i.Day | None
+    option_date: i.Day | None
+    reference_cds_bps: float | None
+    actual_cds_bps: float | None
+    reference_iv: float | None
+    reference_iv_source: Literal["paired_atm_median"]
+    range_source: None
+    atm_iv: float | None
+    reference_spot: float | None
+    spot: float | None
+    calibrated_leverage: float | None
+    effective_leverage: float | None
+    risk_free_rate: float
+    rate_source: Literal["configured_flat"]
+    recovery_rate: float
+    fair_cds_bps: float | None
+    residual_bps: float | None
+    residual_direction: Literal["actual_minus_fair"]
+    color_band: Literal["wide", "tight", "neutral", "unavailable"]
+    color_threshold_bps: float
+    reason: ModelFailure | None
+    expires_on: i.Day | None
+    alert_blocked_by: Invalid | ModelFailure | Literal["superseded_pair"] | None
+
+
 class Pair(Record):
     option_symbol: i.Symbol
     cds_symbol: i.CreditSymbol
@@ -83,16 +203,30 @@ class Pair(Record):
     cds_5y_bps: float | None
     cds_change_5d_bps: float | None
     cds_change_30d_bps: float | None
+    cds_changes: dict[Literal["1d", "5d", "30d"], CdsChange] = Field(default_factory=dict)
     cds_stale: bool
     put_25d_iv_pct: float | None
     atm_iv_pct: float | None
     iv_rank: i.Score | None
     divergence_z: float | None
+    raw_skew_vol: float | None = None
+    paired_samples: PairedSamples | None = None
+    divergence: Divergence | None = None
+    merton: PairedModel | None = None
+    merton_alert: bool | None = None
+    merton_alert_threshold_bps: float | None = None
+    merton_residual_bps: float | None = None
     corr_cds_put_iv: float | None
     corr_cds_atm_iv: float | None
     aligned_points: int
     atm_aligned_points: int
     divergence_signal: Literal["aligned", "unavailable", "credit_leading_stress", "options_leading_stress"]
+
+    @field_validator("cds_changes", mode="before")
+    @classmethod
+    def known_periods(cls, values):
+        require(isinstance(values, dict))
+        return {key: values[key] for key in ("1d", "5d", "30d") if key in values}
 
 
 class CrossData(Record):
@@ -116,12 +250,48 @@ def cross(q: i.Cross, r: Response):
         if evaluation:
             require(not p.latest_option_date or p.latest_option_date < evaluation, "SOURCE_MISMATCH")
             require(not p.latest_cds_date or p.latest_cds_date <= evaluation, "SOURCE_MISMATCH")
+        for change in p.cds_changes.values():
+            for point in (change, *change.legacy.values()):
+                if evaluation:
+                    require(not point.end_date or point.end_date <= evaluation, "SOURCE_MISMATCH")
+                if point.baseline_date:
+                    require(point.end_date and point.baseline_date < point.end_date, "SOURCE_MISMATCH")
         if cutoff:
             require(not p.latest_option_date or p.latest_option_date <= cutoff, "SOURCE_MISMATCH")
+        if p.paired_samples:
+            samples = p.paired_samples
+            for sample in (samples.put_25d_iv_pct, samples.atm_iv_pct, samples.raw_skew_vol):
+                require((sample.count == 0) == (sample.last_date is None), "SOURCE_MISMATCH")
+                if sample.last_date:
+                    require(p.latest_option_date and sample.last_date <= p.latest_option_date
+                            and p.latest_cds_date and sample.last_date <= p.latest_cds_date, "SOURCE_MISMATCH")
+        if p.divergence:
+            d = p.divergence
+            require(d.evaluated_on == evaluation and d.lookback_days == q.lookback_days, "SOURCE_MISMATCH")
+            require(p.paired_samples and d.last_pair_date == p.paired_samples.put_25d_iv_pct.last_date
+                    and d.sample_count == p.paired_samples.put_25d_iv_pct.count, "SOURCE_MISMATCH")
+            require(d.evidence.divergence_z == p.divergence_z and d.evidence.end_date == p.latest_cds_date,
+                    "SOURCE_MISMATCH")
+            if d.evidence.baseline_date:
+                require(d.evidence.end_date and d.evidence.baseline_date < d.evidence.end_date, "SOURCE_MISMATCH")
+            if d.severity:
+                require(d.expires_on and d.evaluated_on < d.expires_on
+                        and d.last_pair_date == p.latest_cds_date == p.latest_option_date, "SOURCE_MISMATCH")
+        if p.merton:
+            model = p.merton
+            require(p.paired_samples and model.sample_end == model.option_date == p.paired_samples.atm_iv_pct.last_date
+                    and model.sample_count == p.paired_samples.atm_iv_pct.count, "SOURCE_MISMATCH")
+            require(model.window_end and evaluation and model.window_end <= evaluation, "SOURCE_MISMATCH")
+            if model.sample_end:
+                require(model.sample_start and (model.window_start or "") <= model.sample_start
+                        <= model.sample_end <= model.window_end, "SOURCE_MISMATCH")
         if p.latest_option_date or p.latest_cds_date:
             pairs.append(p)
     data = CrossData(evaluated_on=evaluation, option_cutoff=cutoff, pairs=pairs[:10])
-    warnings = ["Exact CDS/IV sample counts exclude display carry. Missing or stale credit is inconclusive."]
+    warnings = [
+        "Exact samples exclude display carry. Missing or stale credit is inconclusive.",
+        "Z(CDS) − Z(25Δ Put IV) measures relative stress. Legacy signal names do not establish predictive leads.",
+    ]
     if not pairs:
         warnings.append("No observed exact option or CDS mapping for this request.")
     gaps = any(
@@ -135,10 +305,17 @@ def cross(q: i.Cross, r: Response):
         for p in data.pairs
         for kind, day in (("options", p.latest_option_date), ("cds", p.latest_cds_date))
     }
+    for p in data.pairs:
+        if p.paired_samples:
+            for key, sample in p.paired_samples.model_dump().items():
+                dates[f"{key}.{p.option_symbol}"] = sample["last_date"]
+        if p.merton:
+            dates[f"merton.{p.option_symbol}"] = p.merton.sample_end
     return result(
         q,
         r,
         data,
+        version=data.pairs[0].divergence.method_version if data.pairs and data.pairs[0].divergence else None,
         time="Eastern evaluation. Options through prior US session, credit through evaluation.",
         dates=dates,
         source=" + DTCC 5Y CDS",
@@ -146,7 +323,11 @@ def cross(q: i.Cross, r: Response):
             "cds": "bps",
             "iv": "percent",
             "iv_rank": "0-100",
-            "divergence_z": "standard deviations",
+            "divergence_z": "difference of z-scores",
+            "raw_skew_vol": "volatility points",
+            "merton_residual_bps": "bps",
+            "merton.iv_rates_leverage": "decimal",
+            "merton.spot": "USD",
             "correlation": "coefficient",
         },
         coverage={"pairs": len(pairs), "stale": sum(p.cds_stale for p in pairs)},

@@ -35,23 +35,37 @@ def quote_iv(quote, spot, t, rate, carry):
 
 
 def _smile(nodes, target, spot, t, chain):
+    return smile_sample(nodes, target, spot, t, chain)[0]
+
+
+def smile_sample(nodes, target, spot, t, chain):
+    """Log-strike IV, contributing strike weights and a local validation reason."""
     if len(nodes) < settings.SURFACE_MIN_STRIKES:
-        return None
+        return None, [], "insufficient_strikes"
     ks = sorted(nodes)
     for endpoint in (ks[0], ks[-1]):
         if isclose(target, endpoint, rel_tol=1e-12):
             target = endpoint
     i = bisect_left(ks, target)
     if i == len(ks) or (i == 0 and ks[0] != target):
-        return None
+        return None, [], "strike_extrapolation"
     if ks[i] == target:
         value = nodes[target]
+        weights = [(target, 1.)]
     else:
         a, b = ks[i - 1 : i + 1]
         # Differences of log-forward moneyness cancel the common forward.
         weight = log(target / a) / log(b / a)
         value = nodes[a] + weight * (nodes[b] - nodes[a])
+        weights = [(a, 1 - weight), (b, weight)]
+    issue = local_shape_issue(nodes, target, value, spot, t, chain)
+    return None if issue else value, weights, issue
+
+
+def local_shape_issue(nodes, target, value, spot, t, chain):
     # Check call verticals and butterflies around the bracket including the candidate.
+    ks = sorted(nodes)
+    i = bisect_left(ks, target)
     local = {k: nodes[k] for k in ks[max(0, i - 2) : i + 2]}
     local[target] = value
     grid = sorted(local)
@@ -59,10 +73,10 @@ def _smile(nodes, target, spot, t, chain):
     slopes = [(y - x) / (b - a) for a, b, x, y in zip(grid, grid[1:], prices, prices[1:])]
     tol = settings.SURFACE_SLOPE_TOLERANCE
     if any(s > tol or s < -exp(-chain.rate * t) - tol for s in slopes):
-        return None
+        return "vertical_spread_failed"
     if any(a > b + tol for a, b in zip(slopes, slopes[1:])):
-        return None
-    return value
+        return "convexity_failed"
+    return None
 
 
 # Only these side-specific buckets were serialized from one solved contract
@@ -165,16 +179,17 @@ def _merged_slices(chains, issues):
         ))
 
 
-def verified_slices(record, as_of, *, expirations=None, sides=None, issues=None):
+def verified_slices(record, as_of, *, expirations=None, sides=None, issues=None, archived_only=False):
     """Validate slices and invert direct quotes once, before any strike interpolation."""
     # An unsuccessful 25-delta selection can still leave a usable observed chain.
     if (not record or not rate_available(record)
-            or record.status not in {"valid", "missing_25d_call", "missing_25d_put", "delta_too_far"}
+            or (record.status not in {"valid", "missing_25d_call", "missing_25d_put", "delta_too_far"}
+                and not (archived_only and record.status == "constant_maturity_unavailable"))
             or record.valuation_date != as_of.isoformat() or not positive(record.underlying_price)):
         return
     spot = record.underlying_price
     chains = [c for c in record.chains if c.quotes and c.quality == "filtered_nbbo_local_bsm"]
-    if not any(c.expiration == record.expiration for c in chains):
+    if not archived_only and not any(c.expiration == record.expiration for c in chains):
         chains.extend(_legacy_slice(record))
     if issues is None:
         issues = {}
@@ -193,8 +208,12 @@ def verified_slices(record, as_of, *, expirations=None, sides=None, issues=None)
             continue
         if chain.expiration == record.expiration:
             if record.dte is not None and record.dte / 365 != tau:
+                if archived_only:
+                    issues[chain.expiration] = "invalid_expiration"
                 continue
             if not carry_available(record):
+                if archived_only:
+                    issues[chain.expiration] = "inconsistent_forward"
                 continue
         if not isclose(chain.rate, record.risk_free_rate, rel_tol=0, abs_tol=settings.CARRY_RATE_TOLERANCE):
             issues[chain.expiration] = "inconsistent_forward"

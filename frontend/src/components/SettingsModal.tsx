@@ -21,7 +21,8 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { PublicConfig } from '../types/dashboard';
-import { AlertHistoryItem, AlertRule, DailyBriefResponse } from '../types/analytics';
+import { AlertFields, AlertResult } from './AlertFields';
+import { AlertDiagnostic, AlertOptions, AlertHistoryItem, AlertRule, DailyBriefResponse } from '../types/analytics';
 import {
   fetchDailyBrief,
   getQuantTearsheetUrl,
@@ -77,7 +78,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [alertSkewHigh, setAlertSkewHigh] = useState(90);
   const [alertSkewLow, setAlertSkewLow] = useState(10);
   const [alertIvHigh, setAlertIvHigh] = useState(80);
-  const [alertCdsWidening, setAlertCdsWidening] = useState(15);
+  const [alertCdsWidening, setAlertCdsWidening] = useState<number | undefined>();
   const [alertLiqStress, setAlertLiqStress] = useState(60);
   const [alertSofrIorb, setAlertSofrIorb] = useState(8);
   const [alertSrfB, setAlertSrfB] = useState(1);
@@ -96,6 +97,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [loadingBrief, setLoadingBrief] = useState(false);
 
   // Custom Alert Rules & History
+  const [ruleOptions, setRuleOptions] = useState<AlertOptions>();
+  const [diagnostics, setDiagnostics] = useState<AlertDiagnostic[]>([]);
   const [rules, setRules] = useState<AlertRule[]>([]);
   const [alertHistory, setAlertHistory] = useState<AlertHistoryItem[]>([]);
   const [ruleName, setRuleName] = useState('');
@@ -103,7 +106,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [ruleTarget, setRuleTarget] = useState('');
   const [ruleMetric, setRuleMetric] = useState('vrp_vol_points');
   const [ruleOp, setRuleOp] = useState<'>=' | '>' | '<=' | '<'>('>=');
-  const [ruleThreshold, setRuleThreshold] = useState('5');
+  const [ruleThreshold, setRuleThreshold] = useState('');
   const [ruleSeverity, setRuleSeverity] = useState<'info' | 'warning' | 'critical'>('warning');
   const [evaluatingRules, setEvaluatingRules] = useState(false);
 
@@ -121,7 +124,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     setAlertSkewHigh(config.alerts?.skew_high ?? 90);
     setAlertSkewLow(config.alerts?.skew_low ?? 10);
     setAlertIvHigh(config.alerts?.iv_high ?? 80);
-    setAlertCdsWidening(config.alerts?.cds_widening_bps ?? 15);
+    setAlertCdsWidening(config.alerts?.cds_widening_bps);
     setAlertLiqStress(config.alerts?.liquidity_stress ?? 60);
     setAlertSofrIorb(config.alerts?.sofr_iorb_bps ?? 8);
     setAlertSrfB(config.alerts?.srf_billions ?? 1);
@@ -145,12 +148,24 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         .catch(() => {})
         .finally(() => setLoadingBrief(false));
     } else if (tab === 'rules') {
-      fetchAlertRules().then(setRules).catch(() => {});
-      fetchAlertHistory(30).then(setAlertHistory).catch(() => {});
+      let active = true;
+      setRuleOptions(undefined);
+      setDiagnostics([]);
+      fetchAlertRules().then(({ items, options }) => {
+        if (!active) return;
+        setRules(items);
+        setRuleOptions(options);
+      }).catch(() => {
+        if (active) setFeedback({ ok: false, text: t('规则查询失败', 'Rule query failed') });
+      });
+      fetchAlertHistory(30).then(items => { if (active) setAlertHistory(items); }).catch(() => {
+        if (active) setFeedback({ ok: false, text: t('历史记录查询失败', 'History query failed') });
+      });
+      return () => { active = false; };
     } else if (tab === 'universe') {
       fetchSymbolBackfillStatus().then((m) => setBackfillMap(m || {})).catch(() => {});
     }
-  }, [isOpen, tab]);
+  }, [isOpen, tab, t]);
 
   if (!isOpen) return null;
 
@@ -213,7 +228,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
   const handleCreateRule = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!ruleName.trim() || !ruleThreshold.trim()) return;
+    if (!ruleName.trim() || !ruleThreshold.trim() || !Number.isFinite(Number(ruleThreshold)) ||
+        !ruleOptions?.metrics[ruleScope].includes(ruleMetric)) return;
     try {
       const created = await createAlertRuleApi({
         name: ruleName.trim(),
@@ -235,7 +251,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const handleEvaluateRules = async () => {
     setEvaluatingRules(true);
     try {
+      setDiagnostics([]);
       const res = await evaluateAlertRulesApi(true);
+      setDiagnostics(res.diagnostics ?? []);
+      if (res.diagnostics?.some(d => d.rule_id == null && d.status === 'query_failed')) {
+        setFeedback({ ok: false, text: t('规则查询失败', 'Rule query failed') });
+        return;
+      }
       const hist = await fetchAlertHistory(30);
       setAlertHistory(hist);
       setFeedback({
@@ -431,7 +453,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     </label>
                     <label className="space-y-1">
                       <span className="text-[11px] text-slate-500">{t('CDS 5D +bp ≥', 'CDS 5D +bp ≥')}</span>
-                      <input type="number" value={alertCdsWidening} onChange={(e) => setAlertCdsWidening(Number(e.target.value))} className="w-full px-2 py-1.5 rounded bg-white dark:bg-[#060b16] border border-terminal-border text-slate-900 dark:text-white" />
+                      <input type="number" value={alertCdsWidening ?? ''} onChange={(e) => setAlertCdsWidening(e.target.value ? Number(e.target.value) : undefined)} className="w-full px-2 py-1.5 rounded bg-white dark:bg-[#060b16] border border-terminal-border text-slate-900 dark:text-white" />
                     </label>
                     <label className="space-y-1">
                       <span className="text-[11px] text-slate-500">{t('流动性压力 ≥', 'Liq Stress ≥')}</span>
@@ -477,30 +499,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </select>
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
-                  <select value={ruleScope} onChange={(e) => setRuleScope(e.target.value as any)} className="px-2 py-1.5 rounded bg-white dark:bg-[#060b16] border border-terminal-border">
-                    <option value="watchlist">{t('自选股', 'Watchlist')}</option>
-                    <option value="universe">{t('全市场池', 'Universe')}</option>
-                    <option value="symbol">{t('指定个股', 'Symbol')}</option>
-                    <option value="cds">5Y CDS</option>
-                    <option value="liquidity">{t('流动性指标', 'Liquidity')}</option>
-                  </select>
-                  <input
-                    type="text"
-                    value={ruleTarget}
-                    onChange={(e) => setRuleTarget(e.target.value)}
-                    placeholder={ruleScope === 'liquidity' ? 'composite_stress / sofr_iorb' : t('目标 (可留空)', 'Target (optional)')}
-                    className="px-2 py-1.5 rounded bg-white dark:bg-[#060b16] border border-terminal-border"
+                  <AlertFields options={ruleOptions} scope={ruleScope} metric={ruleMetric} target={ruleTarget}
+                    changeScope={scope => {
+                      setRuleScope(scope);
+                      setRuleMetric(ruleOptions?.metrics[scope][0] ?? '');
+                      setRuleTarget('');
+                      setRuleThreshold('');
+                    }}
+                    changeMetric={metric => {
+                      setRuleMetric(metric);
+                      if (ruleScope === 'liquidity') setRuleTarget('');
+                      setRuleThreshold('');
+                    }}
+                    changeTarget={setRuleTarget}
                   />
-                  <select value={ruleMetric} onChange={(e) => setRuleMetric(e.target.value)} className="px-2 py-1.5 rounded bg-white dark:bg-[#060b16] border border-terminal-border">
-                    <option value="vrp_vol_points">VRP (vol)</option>
-                    <option value="skew_score">Skew Rank</option>
-                    <option value="iv_rank">IV Rank</option>
-                    <option value="term_slope_30_90">Term Slope 30-90</option>
-                    <option value="cds_5y_bps">CDS 5Y (bps)</option>
-                    <option value="cds_change_5d_bps">CDS 5D Δ (bps)</option>
-                    <option value="composite_stress">Liquidity Stress</option>
-                    <option value="indicator_value">Liquidity Value</option>
-                  </select>
                   <div className="flex gap-1">
                     <select value={ruleOp} onChange={(e) => setRuleOp(e.target.value as any)} className="px-1.5 py-1.5 rounded bg-white dark:bg-[#060b16] border border-terminal-border">
                       <option value=">=">≥</option>
@@ -517,11 +529,27 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       className="w-full px-2 py-1.5 rounded bg-white dark:bg-[#060b16] border border-terminal-border"
                     />
                   </div>
-                  <button type="submit" className="px-3 py-1.5 rounded bg-sky-600 hover:bg-sky-500 text-white font-bold flex items-center justify-center gap-1">
+                  <button type="submit" disabled={!ruleOptions?.metrics[ruleScope].includes(ruleMetric)}
+                    className="px-3 py-1.5 rounded disabled:opacity-50 bg-sky-600 hover:bg-sky-500 text-white font-bold flex items-center justify-center gap-1">
                     <Plus className="w-3.5 h-3.5" />
                     {t('添加规则', 'Add Rule')}
                   </button>
                 </div>
+                <p className="text-[11px] text-slate-600 dark:text-slate-400">
+                  {ruleScope === 'cds' ? t('指定公司无数据或已过期时跳过。旧规则目标为空表示全部公司，不含基准。',
+                    'Missing or stale issuers are skipped. A blank legacy target covers all issuers except benchmarks.')
+                    : ruleScope === 'liquidity' ? t('综合压力无需目标。单项指标必须选择目标。',
+                      'Composite stress needs no target. Select one target for an indicator.')
+                    : ruleScope === 'watchlist' ? t('目标为空表示所有自选组的并集。空组不会触发。',
+                      'A blank target combines all watchlists. Empty groups cannot trigger.')
+                    : ruleScope === 'symbol' ? t('必须选择一只股票。', 'Choose one symbol.')
+                    : t('目标为空，检查期权池内所有合格标的。', 'No target. Checks all eligible symbols in the universe.')}
+                </p>
+                {ruleScope !== 'cds' && ruleScope !== 'liquidity' && (
+                  <p className="text-[11px] text-slate-600 dark:text-slate-400">
+                    THETADATA FREE EOD · 1-DAY DELAYED · {t('IV 和 Delta 为本地 BSM 估算', 'Local BSM estimates for IV and Delta')}
+                  </p>
+                )}
               </form>
 
               <div className="flex items-center justify-between">
@@ -548,8 +576,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       <div>
                         <span className="font-bold text-slate-900 dark:text-white">{r.name}</span>
                         <span className="ml-2 text-[11px] text-slate-500">
-                          [{r.scope}{r.target ? `:${r.target}` : ''}] {r.metric} {r.operator} {r.threshold}
+                          [{r.scope} · {r.target || (r.scope === 'cds' ? t('全部公司', 'All issuers')
+                            : r.scope === 'watchlist' ? t('全部自选组', 'All watchlists')
+                            : r.scope === 'universe' ? t('全部', 'All') : r.metric === 'composite_stress' ? 'composite' : 'N/A')}]
+                          {' '}{r.metric} {r.operator} {r.threshold}
+                          {r.secondary_metric && ` & ${r.secondary_metric} ${r.secondary_operator} ${r.secondary_threshold}`}
                         </span>
+                        {r.enabled && diagnostics.filter(d => d.rule_id === r.id).map(d =>
+                          <AlertResult key={d.rule_id} result={d} />)}
                       </div>
                       <div className="flex items-center gap-2">
                         <input
@@ -586,8 +620,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <div className="max-h-32 overflow-y-auto space-y-1 text-[11px]">
                     {alertHistory.map((h) => (
                       <div key={h.id} className="flex items-center justify-between gap-2 text-slate-700 dark:text-slate-300">
-                        <span className="truncate">
-                          <strong className="text-amber-600 dark:text-amber-400">[{h.target}]</strong> {h.rule_name}: {h.metric_summary}
+                        <span className="break-words">
+                          <strong className="text-amber-600 dark:text-amber-400">[{h.target}]</strong> {h.rule_name} · {h.metric_summary}
+                          {h.metric_summary.includes('cds_change_') && !h.metric_summary.includes('→') &&
+                            t(' · 旧记录的比较日期为 N/A', ' · Legacy comparison dates N/A')}
                         </span>
                         <span className="text-[10px] text-slate-500 shrink-0">{h.valuation_date || ''}</span>
                       </div>

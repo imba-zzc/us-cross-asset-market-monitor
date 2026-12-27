@@ -55,7 +55,7 @@ export const Header: React.FC<HeaderProps> = ({
 }) => {
   const { locale, t } = useLanguage();
   const nav = NAV_LABELS[locale];
-  const isRefreshing = refreshStatus?.status === 'running';
+  const isRefreshing = !forceMock && refreshStatus?.status === 'running';
   const targetDte = config?.target_dte ?? 30;
   const targetDelta = Math.round(Math.abs(config?.target_put_delta ?? -0.25) * 100);
   const isHistoricalView = Boolean(selectedDate && latestDate && selectedDate !== latestDate && !forceMock);
@@ -68,7 +68,7 @@ export const Header: React.FC<HeaderProps> = ({
       : t('二维 IV × Skew 矩阵雷达', '2D IV × Skew Matrix Radar');
 
   const exportUrl = getDashboardExportUrl(
-    selectedDate || valuationDate || undefined,
+    (forceMock ? valuationDate : selectedDate || valuationDate) || undefined,
     forceMock
   );
 

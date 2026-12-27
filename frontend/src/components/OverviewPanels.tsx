@@ -1,7 +1,10 @@
 'use client';
 
 import Link from 'next/link';
+import { useContext } from 'react';
+import { ReplayLink } from '../lib/replay';
 import { Activity, ArrowUpRight, CalendarDays, Compass, Crosshair, Database, Droplets, GitCompare, Layers, LayoutGrid, ShieldCheck, TrendingUp } from 'lucide-react';
+import { unitLabels } from '../types/metrics';
 import { OVERVIEW_LABELS } from '../lib/i18n';
 import { Overview, PillarId, PillarState, pillarIds } from '../lib/overviewApi';
 import { useLanguage } from './LanguageProvider';
@@ -34,9 +37,76 @@ export function number(value: number | null, unit = '', digits = 2) {
 
 type Metric = [key: string, label: string, unit: string];
 
+function Trend({data, id, color}: {data: Overview; id: PillarId; color: string}) {
+  const {t} = useLanguage();
+  const trend = data.pillars[id].trend;
+  if (!trend) return null;
+  const def = data.metric_definitions?.[trend.metric_id];
+  const {points, percentile, samples, minimum, reason} = trend;
+  const unit = def ? unitLabels[def.unit] : '';
+  const label = def ? t(def.name_zh, def.name_en) : trend.metric_id;
+  const values = points.map(p => p.value);
+  const lo = Math.min(...values), hi = Math.max(...values);
+  const x = (i: number) => 3 + i * 154 / Math.max(1, values.length - 1);
+  const y = (v: number) => hi === lo ? 14 : 25 - (v - lo) * 22 / (hi - lo);
+  return (
+    <details className="border-t border-terminal-border pt-2 text-xs">
+      <summary className="cursor-pointer list-none rounded hover:bg-sky-500/5 focus-visible:outline-sky-500">
+        <span className={row}><span className={muted}>{label} ▾</span>
+          <span className={`font-mono font-semibold ${color}`}>{percentile == null ? 'N/A' : 'P' + number(percentile, '', 1)}</span>
+        </span>
+        {points.length > 1 ?
+          <svg viewBox="0 0 160 28" aria-hidden="true" className={`my-1 h-8 w-full ${color}`} preserveAspectRatio="none">
+            <polyline fill="none" stroke="currentColor" strokeWidth="1.6" vectorEffect="non-scaling-stroke" points={points.map((p,i) => x(i) + ',' + y(p.value)).join(' ')} />
+            {points.map((p,i) => <circle key={p.date} cx={x(i)} cy={y(p.value)} r="2" fill="currentColor"><title>{p.date} · {number(p.value, unit)}</title></circle>)}
+          </svg> : <span className={`block py-2.5 ${muted}`}>{t('短期观测不足', 'Too few observations')}</span>}
+        <span className={`${row} ${muted} font-mono text-[11px]`}><span>{trend.date ?? 'N/A'}</span>
+          <span>{reason === 'expired' ? t('已过期', 'Expired') : reason === 'missing_observation' ? t('缺观测','Missing') :
+            reason ? t('样本不足','Short history') : t('历史分位','Percentile')} · n={samples}</span>
+        </span>
+      </summary>
+      <div className={`mt-2 space-y-1 break-words text-[11px] ${muted}`}>
+        <p>{t('分位样本范围','Rank window')} · n ≥ {minimum}<br/>{trend.start} → {trend.end}</p>
+        <p>{trend.method_version} {trend.term_method}</p>
+        <p>{def?.source}</p>
+        {points.map(p => <div key={p.date} className={`${row} font-mono`}><time>{p.date}</time><span>{number(p.value,unit,4)}</span></div>)}
+      </div>
+    </details>
+  );
+}
+
+export function ScanSummary({data, notice}: {
+  data: Pick<Overview, 'lookback_days' | 'scan_summary'>; notice?: string;
+}) {
+  const {t} = useLanguage();
+  const link = useContext(ReplayLink);
+  const scan = data.scan_summary;
+  if (!scan) return null;
+  const labels: Record<string,string> = {put_25d_iv_pct:'25Δ Put', atm_iv_pct:'ATM', raw_skew_vol:t('偏度','Skew'), spot:t('股价','Spot')};
+  const states = {credit:t('信用偏高','Credit higher'), equity:t('权益偏高','Equity higher'), both_high:t('共同承压','Both high'), both_low:t('共同缓和','Both low')};
+  const target = '/analytics?tab=cross-asset&lookback=' + data.lookback_days;
+  const base = link ? link(target) : target;
+  return <section className="terminal-panel flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl px-4 py-2.5 text-xs">
+    <Link prefetch={notice ? false : undefined} href={base} className={`flex items-center gap-2 font-semibold hover:underline ${accent}`}>
+      <GitCompare size={16}/>{t('跨资产扫描','Cross-asset scan')} · {scan.available}/{scan.total} <ArrowUpRight size={13}/>
+    </Link>
+    {!scan.available ? <span className={muted}>{t('暂无可比的同日样本，查看配对与排除原因。', 'No current comparisons. Inspect pairs and exclusions.')}</span> :
+      (['divergent','confirmed'] as const).map(key => <div key={key} className="flex flex-wrap items-center gap-2">
+        <span className={key === 'divergent' ? 'font-semibold text-amber-700 dark:text-amber-300' : 'font-semibold text-teal-700 dark:text-teal-300'}>
+          {key === 'divergent' ? t('背离','Diverging') : t('确认','Confirming')} {scan[key].count}
+        </span>
+        {scan[key].examples.map(c => <Link prefetch={notice ? false : undefined} key={c.symbol+c.metric} href={base+'&symbol='+encodeURIComponent(c.symbol)+'&metric='+c.metric}
+          title={(notice ? notice+' · ' : '')+c.date+' · '+c.issuer+' × '+c.symbol} className="rounded border border-terminal-border px-2 py-1 hover:border-sky-500">
+          <strong>{c.symbol}</strong> {c.mapping === 'etf_proxy' && 'ETF · '}{labels[c.metric]} · {states[c.state]} <span className="font-mono">ΔZ {number(c.gap)}</span>
+        </Link>)}
+      </div>)}
+  </section>;
+}
+
 export function PillarGrid({ data }: { data: Overview }) {
   const { locale, t } = useLanguage();
   const copy = OVERVIEW_LABELS[locale];
+  const link = useContext(ReplayLink);
   const fields: Record<PillarId, Metric[]> = {
     liquidity: [['liquidity_stress', t('流动性压力', 'Stress score'), ' / 100'], ['fed_net_liquidity_t', t('净流动性', 'Net liquidity'), ' T'], ['move_index', 'MOVE', '']],
     options: [['high_skew_pct', t('高偏度占比', 'High skew'), '%'], ['high_iv_pct', t('高 IV 占比', 'High IV'), '%'], ['spy_atm_iv_pct', 'SPY ATM IV', '%']],
@@ -56,7 +126,8 @@ export function PillarGrid({ data }: { data: Overview }) {
           i.missing?.join(' '),
         ].filter(Boolean).join(' · ')).join('\n');
         return (
-          <Link data-uqt-pillar={id} href={href} key={id} title={detail} className="terminal-card group rounded-xl px-4 py-3.5">
+          <article key={id} className="terminal-card min-w-0 rounded-xl px-4 py-3.5">
+          <Link data-uqt-pillar={id} href={link ? link(href) : href} title={detail} className="group block">
             <div className={row}>
               <h2 className="flex items-center gap-2 text-[15px] font-semibold">
                 <Icon size={18} className={color} />{copy.titles[id]}
@@ -85,6 +156,8 @@ export function PillarGrid({ data }: { data: Overview }) {
               {number(p.coverage * 100, '%', 1)}
             </div>
           </Link>
+          <div className="mt-2"><Trend id={id} data={data} color={color} /></div>
+          </article>
         );
       })}
     </section>
@@ -103,6 +176,10 @@ function Pulse({ data }: { data: Overview }) {
     ['fed_net_liquidity_t', t('美联储净流动性', 'Fed net liquidity'), ' T'], ['move_index', 'MOVE', ''],
     ['spx_pe', 'SPX P/E TTM', '×'], ['cta_position_pct', t('美股 CTA 仓位', 'US equity CTA'), '%'],
   ];
+  const readings = metrics.map(([key, fallback, suffix]): Metric => {
+    const def = data.metric_definitions?.[key];
+    return def ? [key, t(def.name_zh, def.name_en), unitLabels[def.unit]] : [key, fallback, suffix];
+  });
   const links = [
     ['tri-pillar', Compass, t('三支柱联动', 'Three pillars')], ['cross-asset', GitCompare, t('股债对比', 'Equity × CDS')],
     ['breadth', LayoutGrid, t('板块广度', 'Sector breadth')], ['compare', Layers, t('同业对比', 'Peer comparison')],
@@ -111,9 +188,9 @@ function Pulse({ data }: { data: Overview }) {
     <section aria-label={copy.pulse} className={`${panel} flex min-w-0 flex-col`}>
       <h2 className={heading}><Activity className={accent} size={18} />{copy.pulse}</h2>
       <dl className="mt-2 grid flex-1 grid-cols-1 gap-x-6 sm:grid-cols-2">
-        {metrics.map(([key, label, unit]) => (
+        {readings.map(([key, label, unit]) => (
           <div key={key} className={`${row} border-b border-terminal-border py-1.5`}>
-            <dt>
+            <dt title={data.metric_definitions?.[key]?.source}>
               {label}
               {data.market_pulse_dates[key] && (
                 <time className={`block font-mono text-[11px] ${muted}`}>{data.market_pulse_dates[key]}</time>

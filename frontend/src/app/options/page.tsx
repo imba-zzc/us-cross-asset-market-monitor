@@ -28,7 +28,7 @@ import { MethodologyModal } from '../../components/MethodologyModal';
 import { useMarketRefresh } from '../../components/MarketRefreshProvider';
 import { RefreshProgress } from '../../components/RefreshProgress';
 import { useSearchParams } from 'next/navigation';
-import { useConfigRevision } from '../../components/TerminalNav';
+import { OptionsDemoNotice, useConfigRevision } from '../../components/TerminalNav';
 import { useLanguage } from '../../components/LanguageProvider';
 import { APP_BRAND, localizeSector } from '../../lib/i18n';
 import { DailyMoversStrip } from '../../components/DailyMoversStrip';
@@ -51,19 +51,27 @@ const SECTOR_ORDER: { id: string; label: string }[] = [
 ];
 
 export default function DashboardPage() {
+  const params = useSearchParams();
+  // The navigation bar and browser history can change mode without the toggle handler.
+  // Drop the previous drawer, grid and export link before waiting for a new response.
+  return <OptionsDashboard key={params.get('demo') === '1' ? 'demo' : 'local'} params={params}/>;
+}
+
+function OptionsDashboard({params}: {params: Pick<URLSearchParams, 'get'>}) {
   const { locale, t } = useLanguage();
-  const [data, setData] = useState<DashboardResponse | null>(null);
+  const [snapshot, setData] = useState<DashboardResponse | null>(null);
   const [config, setConfig] = useState<PublicConfig | null>(null);
   const [availableDates, setAvailableDates] = useState<string[]>([]);
-  const [selectedDate, setSelectedDate] = useState<string>('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const params = useSearchParams();
+  const replayDate = params.get('date') ?? '';
+  const [selectedDate, setSelectedDate] = useState<string>(() => /^\d{4}-\d{2}-\d{2}$/.test(replayDate) ? replayDate : '');
   const configRevision = useConfigRevision();
   const demoRequested = params.get('demo') === '1';
   const requestedView = params.get('view');
   const inspect = (params.get('inspect') || params.get('symbol'))?.trim().toUpperCase();
-  const forceMock = demoRequested || config?.provider?.plan === 'Demo';
+  const forceMock = demoRequested || (config?.provider ?? snapshot?.provider)?.plan === 'Demo';
+  const data = snapshot && (snapshot.provider.plan === 'Demo') === forceMock ? snapshot : null;
 
   // View, Search, Filter, Screener, Sort
   const viewMode: DashboardViewMode = requestedView === 'iv_rank' || requestedView === 'matrix' ? requestedView : 'skew';
@@ -82,7 +90,8 @@ export default function DashboardPage() {
 
   useEffect(() => {
     let active = true;
-    fetchWatchlistGroups()
+    if (!config && !demoRequested) return;
+    fetchWatchlistGroups(forceMock)
       .then((serverGroups) => {
         if (!active) return;
         const serverHasSymbols = serverGroups.some((g) => g.symbols && g.symbols.length > 0) || serverGroups.length > 1;
@@ -90,6 +99,7 @@ export default function DashboardPage() {
           setWatchlistGroups(serverGroups);
           return;
         }
+        if (forceMock) return;
         // Seamless one-time migration from legacy browser localStorage to SQLite
         try {
           const savedGroups = window.localStorage.getItem(WATCHLIST_GROUPS_KEY);
@@ -117,6 +127,7 @@ export default function DashboardPage() {
         if (serverGroups.length > 0) setWatchlistGroups(serverGroups);
       })
       .catch(() => {
+        if (!active || forceMock) return;
         // Offline fallback to localStorage
         try {
           const savedGroups = window.localStorage.getItem(WATCHLIST_GROUPS_KEY);
@@ -131,7 +142,7 @@ export default function DashboardPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [config, demoRequested, forceMock]);
 
   const persistGroups = useCallback((next: WatchlistGroup[]) => {
     saveWatchlistGroupsApi(next).catch(() => {});
@@ -229,11 +240,12 @@ export default function DashboardPage() {
 
   useEffect(() => {
     let active = true;
+    if (forceMock) return;
     fetchAvailableDates()
       .then((res) => { if (active) setAvailableDates(res.dates || []); })
       .catch(() => {});
     return () => { active = false; };
-  }, [options.revision]);
+  }, [options.revision, forceMock]);
 
   // A slow response started before a mode/date change must never replace the new snapshot.
   const dashboardRequest = useRef(0);
@@ -258,7 +270,7 @@ export default function DashboardPage() {
   );
 
   // Keep replay and demo views pinned during background updates.
-  const marketRevision = forceMock ? options.revision : selectedDate ? 0
+  const marketRevision = forceMock || selectedDate ? 0
     : options.revision + cds.revision + earnings.revision;
   useEffect(() => {
     const controller = new AbortController();
@@ -283,7 +295,12 @@ export default function DashboardPage() {
   const handleRefresh = async () => {
     try {
       setError(null);
-      const res = await triggerRefresh(undefined, forceMock);
+      if (forceMock) {
+        setLoading(true);
+        await loadData(true);
+        return;
+      }
+      const res = await triggerRefresh();
       setRefreshStatus(res.progress);
     } catch (err: any) {
       setError(`Could not trigger refresh: ${err.message}`);
@@ -489,6 +506,7 @@ export default function DashboardPage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-terminal-bg pb-12 transition-colors duration-200">
+      {forceMock && !demoRequested && <OptionsDemoNotice/>}
       {data ? (
         <Header
           provider={data.provider}
@@ -502,6 +520,7 @@ export default function DashboardPage() {
             setLoading(true);
             setSelectedTicker(null);
             setSelectedDate(next);
+            updateQuery({date: next || null});
           }}
           isStale={data.is_stale}
           onRefresh={handleRefresh}
@@ -569,12 +588,12 @@ export default function DashboardPage() {
         )}
 
         {/* Refresh Progress Indicator */}
-        <RefreshProgress
+        {!forceMock && <RefreshProgress
           status={refreshStatus}
           onDismiss={() =>
             setRefreshStatus((prev) => ({ ...prev, status: 'idle', error: null }))
           }
-        />
+        />}
 
         {/* Inline Dismissible Error State */}
         {error && (
@@ -658,6 +677,7 @@ export default function DashboardPage() {
 
             {!forceMock && (
               <DailyMoversStrip
+                cdsThreshold={data.is_stale ? undefined : config?.alerts?.cds_widening_bps}
                 records={data.items}
                 onSelectTicker={(r) => setSelectedTicker(r)}
               />

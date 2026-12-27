@@ -493,3 +493,66 @@ class CtaReferenceSnapshotDB(Base):
     __table_args__ = (
         UniqueConstraint("snapshot_type", "as_of_date", name="uq_cta_ref_type_date"),
     )
+
+
+class RadarEvaluationDB(Base):
+    """Append-only, local, explicitly saved rule evaluations, including valid non-hits."""
+    __tablename__ = "radar_evaluations_v1"
+    id = Column(Integer, primary_key=True)
+    scope_days = Column(Integer, nullable=False)  # 0 for domains independent of the pair window
+    business_key = Column(String(160), nullable=False)
+    observed_on = Column(String(10), nullable=False)
+    evaluated_on = Column(String(10), nullable=False)
+    payload = Column(Text, nullable=False)
+    __table_args__ = (Index("ix_radar_prior", "scope_days", "business_key", "observed_on", "id"),)
+
+
+class MacroVersionDB(Base):
+    """Immutable input vintages. UTC instants and day-only evidence are distinct."""
+    __tablename__ = "macro_versions_v1"
+    id = Column(Integer, primary_key=True)
+    series_id = Column(String(48), nullable=False)
+    observation_date = Column(String(10), nullable=False)
+    published_at = Column(String(32))
+    vintage_date = Column(String(10))
+    vintage_end = Column(String(10))
+    received_at = Column(String(32))
+    revision_id = Column(String(160), nullable=False)
+    source = Column(String(96), nullable=False)
+    method_version = Column(String(64), nullable=False)
+    value = Column(Float)
+    meta_json = Column(Text)
+    __table_args__ = (
+        UniqueConstraint("series_id", "observation_date", "source", "method_version", "revision_id"),
+        Index("idx_macro_versions_observation", "series_id", "observation_date"),
+    )
+
+
+class ResearchSnapshotDB(Base):
+    __tablename__ = "research_snapshots_v1"
+    id = Column(String(32), primary_key=True)
+    as_of_date = Column(String(10), nullable=False, index=True)
+    mode = Column(String(12), nullable=False)
+    saved_at = Column(String(32), nullable=False, index=True)
+    payload = Column(LargeBinary, nullable=False)
+
+
+class EventReportDB(Base):
+    """Immutable local reports, separate from five-module replay snapshots."""
+    __tablename__ = "event_reports_v1"
+    id = Column(String(32), primary_key=True)
+    saved_at = Column(String(32), nullable=False, index=True)
+    event = Column(String(20), nullable=False)
+    scope = Column(String(64), nullable=False)
+    end = Column(String(10), nullable=False)
+    payload = Column(LargeBinary, nullable=False)
+
+
+class ChartTemplateDB(Base):
+    """Private workspace parameters. No observations, portfolio or provider settings."""
+    __tablename__ = "chart_templates_v1"
+
+    id = Column(String(32), primary_key=True)
+    name = Column(String(80), nullable=False)
+    favorite = Column(Integer, nullable=False, default=0)
+    parameters = Column(Text, nullable=False)

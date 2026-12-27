@@ -1,0 +1,2121 @@
+{
+  "version": "cross-asset-lesson-v1",
+  "label": "DEMO DATA · SYNTHETIC INPUTS ONLY · 虚构教学数据，非市场观测",
+  "option_convention": "THETADATA FREE EOD · 1-DAY DELAYED · Local BSM IV / Delta estimates",
+  "symbol": "LAB-X",
+  "snapshots": [
+    {
+      "day": "2025-06-06",
+      "option": {
+        "term_method": "single_expiry",
+        "underlying_price": 182.0,
+        "expiration": "2025-07-05",
+        "dte": 29,
+        "risk_free_rate": 0.0379,
+        "implied_forward": 182.54759282,
+        "implied_carry": 8.80827e-05,
+        "put_25d_iv": 0.3356864405,
+        "call_25d_iv": 0.3032671565,
+        "raw_put_skew": 0.032419284,
+        "raw_put_skew_vol_points": 3.2419,
+        "put_contract_details": {
+          "target_delta": -0.25,
+          "effective_delta": -0.25,
+          "iv": 0.3356864405,
+          "selection_method": "interpolated",
+          "source_contracts": [
+            {
+              "strike": 175.0,
+              "option_type": "put",
+              "bid": 3.45,
+              "ask": 3.63,
+              "mid": 3.54,
+              "iv": 0.3311927725,
+              "delta": -0.3088922697
+            },
+            {
+              "strike": 170.0,
+              "option_type": "put",
+              "bid": 2.16,
+              "ask": 2.27,
+              "mid": 2.21,
+              "iv": 0.3384670303,
+              "delta": -0.2135586684
+            }
+          ],
+          "term_method": "single_expiry",
+          "term_inputs": []
+        },
+        "call_contract_details": {
+          "target_delta": 0.25,
+          "effective_delta": 0.25,
+          "iv": 0.3032671565,
+          "selection_method": "interpolated",
+          "source_contracts": [
+            {
+              "strike": 195.0,
+              "option_type": "call",
+              "bid": 1.96,
+              "ask": 2.07,
+              "mid": 2.01,
+              "iv": 0.3020423996,
+              "delta": 0.2319254841
+            },
+            {
+              "strike": 190.0,
+              "option_type": "call",
+              "bid": 3.32,
+              "ask": 3.49,
+              "mid": 3.41,
+              "iv": 0.309293292,
+              "delta": 0.3389315149
+            }
+          ],
+          "term_method": "single_expiry",
+          "term_inputs": []
+        }
+      },
+      "credit": [
+        {
+          "version": "cds-change-v2",
+          "target_days": 1,
+          "end_date": "2025-06-06",
+          "baseline_date": "2025-06-05",
+          "actual_days": 1,
+          "change_bps": 3.0,
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "version": "cds-change-v2",
+          "target_days": 5,
+          "end_date": "2025-06-06",
+          "baseline_date": "2025-05-30",
+          "actual_days": 7,
+          "change_bps": -3.0,
+          "status": "within_window",
+          "reason": null
+        },
+        {
+          "version": "cds-change-v2",
+          "target_days": 30,
+          "end_date": "2025-06-06",
+          "baseline_date": "2025-05-07",
+          "actual_days": 30,
+          "change_bps": 0.0,
+          "status": "exact",
+          "reason": null
+        }
+      ],
+      "liquidity": {
+        "walcl_t": 6.9,
+        "tga_b": 600.0,
+        "rrp_b": 80.0,
+        "rrp_date": "2025-06-04"
+      },
+      "valuation": {
+        "latest": 20.0,
+        "mean": 19.75,
+        "percentile": 50.0,
+        "sample_count": 4
+      },
+      "positioning": {
+        "lev_missing": [],
+        "es_net_b": 4.0,
+        "nq_net_b": -2.0,
+        "rty_net_b": -1.0,
+        "ym_net_b": -1.0
+      }
+    },
+    {
+      "day": "2025-06-13",
+      "option": {
+        "term_method": "single_expiry",
+        "underlying_price": 175.0,
+        "expiration": "2025-07-12",
+        "dte": 29,
+        "risk_free_rate": 0.0379,
+        "implied_forward": 175.5265496605,
+        "implied_carry": 8.67847e-05,
+        "put_25d_iv": 0.3472585945,
+        "call_25d_iv": 0.3103842194,
+        "raw_put_skew": 0.0368743751,
+        "raw_put_skew_vol_points": 3.6874,
+        "put_contract_details": {
+          "target_delta": -0.25,
+          "effective_delta": -0.25,
+          "iv": 0.3472585945,
+          "selection_method": "interpolated",
+          "source_contracts": [
+            {
+              "strike": 170.0,
+              "option_type": "put",
+              "bid": 4.06,
+              "ask": 4.26,
+              "mid": 4.16,
+              "iv": 0.3383021509,
+              "delta": -0.3507940074
+            },
+            {
+              "strike": 165.0,
+              "option_type": "put",
+              "bid": 2.59,
+              "ask": 2.72,
+              "mid": 2.66,
+              "iv": 0.3474276714,
+              "delta": -0.2480972428
+            }
+          ],
+          "term_method": "single_expiry",
+          "term_inputs": []
+        },
+        "call_contract_details": {
+          "target_delta": 0.25,
+          "effective_delta": 0.25,
+          "iv": 0.3103842194,
+          "selection_method": "interpolated",
+          "source_contracts": [
+            {
+              "strike": 190.0,
+              "option_type": "call",
+              "bid": 1.48,
+              "ask": 1.56,
+              "mid": 1.52,
+              "iv": 0.3057607762,
+              "delta": 0.1904466382
+            },
+            {
+              "strike": 185.0,
+              "option_type": "call",
+              "bid": 2.63,
+              "ask": 2.77,
+              "mid": 2.7,
+              "iv": 0.3135651804,
+              "delta": 0.2909731259
+            }
+          ],
+          "term_method": "single_expiry",
+          "term_inputs": []
+        }
+      },
+      "credit": [
+        {
+          "version": "cds-change-v2",
+          "target_days": 1,
+          "end_date": "2025-06-13",
+          "baseline_date": "2025-06-12",
+          "actual_days": 1,
+          "change_bps": 0.0,
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "version": "cds-change-v2",
+          "target_days": 5,
+          "end_date": "2025-06-13",
+          "baseline_date": "2025-06-06",
+          "actual_days": 7,
+          "change_bps": 35.0,
+          "status": "within_window",
+          "reason": null
+        },
+        {
+          "version": "cds-change-v2",
+          "target_days": 30,
+          "end_date": "2025-06-13",
+          "baseline_date": "2025-05-14",
+          "actual_days": 30,
+          "change_bps": 38.0,
+          "status": "exact",
+          "reason": null
+        }
+      ],
+      "liquidity": {
+        "walcl_t": 6.87,
+        "tga_b": 650.0,
+        "rrp_b": 0.0,
+        "rrp_date": "2025-06-11"
+      },
+      "valuation": {
+        "latest": 20.0,
+        "mean": 19.8,
+        "percentile": 50.0,
+        "sample_count": 5
+      },
+      "positioning": {
+        "lev_missing": [
+          "YM"
+        ],
+        "es_net_b": 3.0,
+        "nq_net_b": -2.0,
+        "rty_net_b": 1.0,
+        "ym_net_b": null
+      }
+    }
+  ],
+  "comparison": {
+    "version": "research-difference-v1",
+    "a": "2025-06-09",
+    "b": "2025-06-16",
+    "readings": {
+      "cds_5y_bps": {
+        "a": {
+          "module": "credit",
+          "value": 73.0,
+          "observation_date": "2025-06-06",
+          "source": "DEMO DATA · SYNTHETIC INPUTS ONLY · 虚构教学数据，非市场观测",
+          "metric_id": "cds_5y_bps",
+          "unit": "bps",
+          "method_version": "cds-v2"
+        },
+        "b": {
+          "module": "credit",
+          "value": 108.0,
+          "observation_date": "2025-06-13",
+          "source": "DEMO DATA · SYNTHETIC INPUTS ONLY · 虚构教学数据，非市场观测",
+          "metric_id": "cds_5y_bps",
+          "unit": "bps",
+          "method_version": "cds-v2"
+        },
+        "reason": null,
+        "delta": 35.0
+      },
+      "cftc_net_notional_b": {
+        "a": {
+          "module": "positioning",
+          "value": 0.0,
+          "observation_date": "2025-06-03",
+          "source": "DEMO DATA · SYNTHETIC INPUTS ONLY · 虚构教学数据，非市场观测",
+          "metric_id": "cftc_net_notional_b",
+          "unit": "USD billions",
+          "method_version": "cftc-v1"
+        },
+        "b": {
+          "module": "positioning",
+          "value": null,
+          "observation_date": "2025-06-10",
+          "source": "DEMO DATA · SYNTHETIC INPUTS ONLY · 虚构教学数据，非市场观测",
+          "metric_id": "cftc_net_notional_b",
+          "unit": "USD billions",
+          "method_version": "cftc-v1"
+        },
+        "reason": "missing_value",
+        "delta": null
+      },
+      "fed_net_liquidity_t": {
+        "a": {
+          "module": "liquidity",
+          "value": 6.22,
+          "observation_date": "2025-06-04",
+          "source": "DEMO DATA · SYNTHETIC INPUTS ONLY · 虚构教学数据，非市场观测",
+          "metric_id": "fed_net_liquidity_t",
+          "unit": "USD trillions",
+          "method_version": "fed-net-v1"
+        },
+        "b": {
+          "module": "liquidity",
+          "value": 6.22,
+          "observation_date": "2025-06-11",
+          "source": "DEMO DATA · SYNTHETIC INPUTS ONLY · 虚构教学数据，非市场观测",
+          "metric_id": "fed_net_liquidity_t",
+          "unit": "USD trillions",
+          "method_version": "fed-net-v1"
+        },
+        "reason": null,
+        "delta": 0.0
+      },
+      "lab_pe": {
+        "a": {
+          "module": "valuation",
+          "value": 20.0,
+          "observation_date": "2025-06-06",
+          "source": "DEMO DATA · SYNTHETIC INPUTS ONLY · 虚构教学数据，非市场观测",
+          "metric_id": "lab_pe",
+          "unit": "multiple",
+          "method_version": "cross-asset-lesson-v1"
+        },
+        "b": {
+          "module": "valuation",
+          "value": 20.0,
+          "observation_date": "2025-06-13",
+          "source": "DEMO DATA · SYNTHETIC INPUTS ONLY · 虚构教学数据，非市场观测",
+          "metric_id": "lab_pe",
+          "unit": "multiple",
+          "method_version": "cross-asset-lesson-v1"
+        },
+        "reason": null,
+        "delta": 0.0
+      },
+      "put_25d_iv_pct": {
+        "a": {
+          "module": "options",
+          "value": 33.5686440475,
+          "observation_date": "2025-06-06",
+          "source": "DEMO DATA · SYNTHETIC INPUTS ONLY · 虚构教学数据，非市场观测",
+          "metric_id": "put_25d_iv_pct",
+          "unit": "percent",
+          "method_version": "put25-bsm-v1"
+        },
+        "b": {
+          "module": "options",
+          "value": 34.7258594515,
+          "observation_date": "2025-06-13",
+          "source": "DEMO DATA · SYNTHETIC INPUTS ONLY · 虚构教学数据，非市场观测",
+          "metric_id": "put_25d_iv_pct",
+          "unit": "percent",
+          "method_version": "put25-bsm-v1"
+        },
+        "reason": null,
+        "delta": 1.1572154041
+      },
+      "raw_skew_vol": {
+        "a": {
+          "module": "options",
+          "value": 3.2419,
+          "observation_date": "2025-06-06",
+          "source": "DEMO DATA · SYNTHETIC INPUTS ONLY · 虚构教学数据，非市场观测",
+          "metric_id": "raw_skew_vol",
+          "unit": "volatility points",
+          "method_version": "put25-minus-call25-v1"
+        },
+        "b": {
+          "module": "options",
+          "value": 3.6874,
+          "observation_date": "2025-06-13",
+          "source": "DEMO DATA · SYNTHETIC INPUTS ONLY · 虚构教学数据，非市场观测",
+          "metric_id": "raw_skew_vol",
+          "unit": "volatility points",
+          "method_version": "put25-minus-call25-v1"
+        },
+        "reason": null,
+        "delta": 0.4455
+      }
+    },
+    "fingerprint_a": null,
+    "saved_at_b": null,
+    "mode_b": "synthetic"
+  },
+  "gap_day": "2025-06-04",
+  "basket": [
+    {
+      "day": "2025-05-16",
+      "pe": 18.0
+    },
+    {
+      "day": "2025-05-23",
+      "pe": 20.0
+    },
+    {
+      "day": "2025-05-30",
+      "pe": 21.0
+    },
+    {
+      "day": "2025-06-06",
+      "pe": 20.0
+    },
+    {
+      "day": "2025-06-13",
+      "pe": 20.0
+    }
+  ],
+  "scan_config": {
+    "window": 30,
+    "minimum": 10,
+    "threshold": 1.25
+  },
+  "scan": {
+    "expires_on": "2025-06-18",
+    "cells": {
+      "put_25d_iv_pct": {
+        "metric_id": "scan_cds_put_z",
+        "method_version": "joint-session-gap-v1",
+        "count": 33,
+        "sessions": 34,
+        "coverage": 0.9705882353,
+        "last_date": "2025-06-13",
+        "current_gap": 2.31,
+        "state": "credit",
+        "reason": null,
+        "last": {
+          "date": "2025-06-13",
+          "cds_bps": 108.0,
+          "value": 34.7258594515,
+          "exclusion": null,
+          "gap": 2.31,
+          "correlation": -0.04,
+          "change_count": 28,
+          "count": 29,
+          "difference_reason": null,
+          "cds_z": 3.5,
+          "pressure_z": 1.19
+        },
+        "percentile": 95.7,
+        "percentile_samples": 24,
+        "exclusions": {
+          "missing_cds": 1
+        },
+        "points": [
+          {
+            "date": "2025-04-28",
+            "cds_bps": 70.0,
+            "value": 33.5080276762,
+            "exclusion": null,
+            "gap": null,
+            "correlation": null,
+            "change_count": 0,
+            "count": 1,
+            "difference_reason": "missing_prior_pair"
+          },
+          {
+            "date": "2025-04-29",
+            "cds_bps": 73.0,
+            "value": 34.4781872289,
+            "exclusion": null,
+            "gap": null,
+            "correlation": null,
+            "change_count": 1,
+            "count": 2,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-04-30",
+            "cds_bps": 76.0,
+            "value": 33.7205591708,
+            "exclusion": null,
+            "gap": null,
+            "correlation": null,
+            "change_count": 2,
+            "count": 3,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-05-01",
+            "cds_bps": 70.0,
+            "value": 34.3729205789,
+            "exclusion": null,
+            "gap": null,
+            "correlation": null,
+            "change_count": 3,
+            "count": 4,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-05-02",
+            "cds_bps": 73.0,
+            "value": 33.913318684,
+            "exclusion": null,
+            "gap": null,
+            "correlation": null,
+            "change_count": 4,
+            "count": 5,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-05-05",
+            "cds_bps": 76.0,
+            "value": 34.6432536478,
+            "exclusion": null,
+            "gap": null,
+            "correlation": null,
+            "change_count": 5,
+            "count": 6,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-05-06",
+            "cds_bps": 70.0,
+            "value": 33.8873241183,
+            "exclusion": null,
+            "gap": null,
+            "correlation": null,
+            "change_count": 6,
+            "count": 7,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-05-07",
+            "cds_bps": 73.0,
+            "value": 34.5421455783,
+            "exclusion": null,
+            "gap": null,
+            "correlation": null,
+            "change_count": 7,
+            "count": 8,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-05-08",
+            "cds_bps": 76.0,
+            "value": 34.1411986054,
+            "exclusion": null,
+            "gap": null,
+            "correlation": null,
+            "change_count": 8,
+            "count": 9,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-05-09",
+            "cds_bps": 70.0,
+            "value": 34.7236488124,
+            "exclusion": null,
+            "gap": -2.29,
+            "correlation": null,
+            "change_count": 9,
+            "count": 10,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-05-12",
+            "cds_bps": 73.0,
+            "value": 34.0583313637,
+            "exclusion": null,
+            "gap": 0.42,
+            "correlation": -0.101,
+            "change_count": 10,
+            "count": 11,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-05-13",
+            "cds_bps": 76.0,
+            "value": 34.9937695818,
+            "exclusion": null,
+            "gap": -0.49,
+            "correlation": -0.022,
+            "change_count": 11,
+            "count": 12,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-05-14",
+            "cds_bps": 70.0,
+            "value": 34.2689074006,
+            "exclusion": null,
+            "gap": -1.11,
+            "correlation": 0.125,
+            "change_count": 12,
+            "count": 13,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-05-15",
+            "cds_bps": 73.0,
+            "value": 33.5933757353,
+            "exclusion": null,
+            "gap": 1.45,
+            "correlation": 0.064,
+            "change_count": 13,
+            "count": 14,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-05-16",
+            "cds_bps": 76.0,
+            "value": 34.2434346148,
+            "exclusion": null,
+            "gap": 1.09,
+            "correlation": 0.103,
+            "change_count": 14,
+            "count": 15,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-05-19",
+            "cds_bps": 70.0,
+            "value": 33.7920424568,
+            "exclusion": null,
+            "gap": -0.2,
+            "correlation": 0.163,
+            "change_count": 15,
+            "count": 16,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-05-20",
+            "cds_bps": 73.0,
+            "value": 34.4436587856,
+            "exclusion": null,
+            "gap": -0.52,
+            "correlation": 0.195,
+            "change_count": 16,
+            "count": 17,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-05-21",
+            "cds_bps": 76.0,
+            "value": 33.7428283748,
+            "exclusion": null,
+            "gap": 2.2,
+            "correlation": 0.144,
+            "change_count": 17,
+            "count": 18,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-05-22",
+            "cds_bps": 70.0,
+            "value": 34.6780481197,
+            "exclusion": null,
+            "gap": -2.25,
+            "correlation": 0.026,
+            "change_count": 18,
+            "count": 19,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-05-23",
+            "cds_bps": 73.0,
+            "value": 34.0131792946,
+            "exclusion": null,
+            "gap": 0.48,
+            "correlation": -0.013,
+            "change_count": 19,
+            "count": 20,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-05-27",
+            "cds_bps": 76.0,
+            "value": 34.5996019604,
+            "exclusion": null,
+            "gap": 0.26,
+            "correlation": 0.014,
+            "change_count": 20,
+            "count": 21,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-05-28",
+            "cds_bps": 70.0,
+            "value": 33.9527929212,
+            "exclusion": null,
+            "gap": -0.54,
+            "correlation": 0.081,
+            "change_count": 21,
+            "count": 22,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-05-29",
+            "cds_bps": 73.0,
+            "value": 34.7944499966,
+            "exclusion": null,
+            "gap": -1.31,
+            "correlation": 0.114,
+            "change_count": 22,
+            "count": 23,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-05-30",
+            "cds_bps": 76.0,
+            "value": 34.134537835,
+            "exclusion": null,
+            "gap": 1.4,
+            "correlation": 0.081,
+            "change_count": 23,
+            "count": 24,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-06-02",
+            "cds_bps": 70.0,
+            "value": 34.7361407495,
+            "exclusion": null,
+            "gap": -2.34,
+            "correlation": 0.028,
+            "change_count": 24,
+            "count": 25,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-06-03",
+            "cds_bps": 73.0,
+            "value": 34.350680422,
+            "exclusion": null,
+            "gap": -0.21,
+            "correlation": 0.01,
+            "change_count": 25,
+            "count": 26,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-06-04",
+            "cds_bps": null,
+            "value": 33.6431818523,
+            "exclusion": "missing_cds",
+            "gap": null,
+            "correlation": null,
+            "change_count": null,
+            "count": null,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-06-05",
+            "cds_bps": 70.0,
+            "value": 34.261753309,
+            "exclusion": null,
+            "gap": -1.16,
+            "correlation": 0.01,
+            "change_count": 25,
+            "count": 27,
+            "difference_reason": "missing_prior_pair"
+          },
+          {
+            "date": "2025-06-06",
+            "cds_bps": 73.0,
+            "value": 33.5686440475,
+            "exclusion": null,
+            "gap": 1.67,
+            "correlation": -0.018,
+            "change_count": 26,
+            "count": 28,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-06-09",
+            "cds_bps": 76.0,
+            "value": 34.485196054,
+            "exclusion": null,
+            "gap": 0.63,
+            "correlation": 0.014,
+            "change_count": 27,
+            "count": 29,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-06-10",
+            "cds_bps": 70.0,
+            "value": 33.8203142733,
+            "exclusion": null,
+            "gap": -0.1,
+            "correlation": 0.066,
+            "change_count": 28,
+            "count": 29,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-06-11",
+            "cds_bps": 73.0,
+            "value": 34.4685404049,
+            "exclusion": null,
+            "gap": -0.54,
+            "correlation": 0.056,
+            "change_count": 28,
+            "count": 29,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-06-12",
+            "cds_bps": 108.0,
+            "value": 34.0191442503,
+            "exclusion": null,
+            "gap": 5.48,
+            "correlation": -0.065,
+            "change_count": 28,
+            "count": 29,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-06-13",
+            "cds_bps": 108.0,
+            "value": 34.7258594515,
+            "exclusion": null,
+            "gap": 2.31,
+            "correlation": -0.04,
+            "change_count": 28,
+            "count": 29,
+            "difference_reason": null
+          }
+        ],
+        "term_method": "single_expiry"
+      },
+      "atm_iv_pct": {
+        "metric_id": "scan_cds_atm_z",
+        "method_version": "joint-session-gap-v1",
+        "count": 33,
+        "sessions": 34,
+        "coverage": 0.9705882353,
+        "last_date": "2025-06-13",
+        "current_gap": 2.47,
+        "state": "credit",
+        "reason": null,
+        "last": {
+          "date": "2025-06-13",
+          "cds_bps": 108.0,
+          "value": 32.9475389782,
+          "exclusion": null,
+          "gap": 2.47,
+          "correlation": -0.141,
+          "change_count": 28,
+          "count": 29,
+          "difference_reason": null,
+          "cds_z": 3.5,
+          "pressure_z": 1.03
+        },
+        "percentile": 91.3,
+        "percentile_samples": 24,
+        "exclusions": {
+          "missing_cds": 1
+        },
+        "points": [
+          {
+            "date": "2025-04-28",
+            "cds_bps": 70.0,
+            "value": 31.9543402055,
+            "exclusion": null,
+            "gap": null,
+            "correlation": null,
+            "change_count": 0,
+            "count": 1,
+            "difference_reason": "missing_prior_pair"
+          },
+          {
+            "date": "2025-04-29",
+            "cds_bps": 73.0,
+            "value": 32.3221916772,
+            "exclusion": null,
+            "gap": null,
+            "correlation": null,
+            "change_count": 1,
+            "count": 2,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-04-30",
+            "cds_bps": 76.0,
+            "value": 32.2134551638,
+            "exclusion": null,
+            "gap": null,
+            "correlation": null,
+            "change_count": 2,
+            "count": 3,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-05-01",
+            "cds_bps": 70.0,
+            "value": 32.6083206005,
+            "exclusion": null,
+            "gap": null,
+            "correlation": null,
+            "change_count": 3,
+            "count": 4,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-05-02",
+            "cds_bps": 73.0,
+            "value": 32.3438023956,
+            "exclusion": null,
+            "gap": null,
+            "correlation": null,
+            "change_count": 4,
+            "count": 5,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-05-05",
+            "cds_bps": 76.0,
+            "value": 32.6966124427,
+            "exclusion": null,
+            "gap": null,
+            "correlation": null,
+            "change_count": 5,
+            "count": 6,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-05-06",
+            "cds_bps": 70.0,
+            "value": 31.7641747076,
+            "exclusion": null,
+            "gap": null,
+            "correlation": null,
+            "change_count": 6,
+            "count": 7,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-05-07",
+            "cds_bps": 73.0,
+            "value": 32.9724092797,
+            "exclusion": null,
+            "gap": null,
+            "correlation": null,
+            "change_count": 7,
+            "count": 8,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-05-08",
+            "cds_bps": 76.0,
+            "value": 31.8657913936,
+            "exclusion": null,
+            "gap": null,
+            "correlation": null,
+            "change_count": 8,
+            "count": 9,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-05-09",
+            "cds_bps": 70.0,
+            "value": 33.0729820959,
+            "exclusion": null,
+            "gap": -2.56,
+            "correlation": null,
+            "change_count": 9,
+            "count": 10,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-05-12",
+            "cds_bps": 73.0,
+            "value": 32.1754567096,
+            "exclusion": null,
+            "gap": 0.54,
+            "correlation": -0.166,
+            "change_count": 10,
+            "count": 11,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-05-13",
+            "cds_bps": 76.0,
+            "value": 33.1514379952,
+            "exclusion": null,
+            "gap": -0.36,
+            "correlation": -0.087,
+            "change_count": 11,
+            "count": 12,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-05-14",
+            "cds_bps": 70.0,
+            "value": 32.2467369044,
+            "exclusion": null,
+            "gap": -0.7,
+            "correlation": 0.072,
+            "change_count": 12,
+            "count": 13,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-05-15",
+            "cds_bps": 73.0,
+            "value": 32.1156136732,
+            "exclusion": null,
+            "gap": 0.71,
+            "correlation": 0.06,
+            "change_count": 13,
+            "count": 14,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-05-16",
+            "cds_bps": 76.0,
+            "value": 32.5116381751,
+            "exclusion": null,
+            "gap": 0.92,
+            "correlation": 0.081,
+            "change_count": 14,
+            "count": 15,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-05-19",
+            "cds_bps": 70.0,
+            "value": 32.2417569143,
+            "exclusion": null,
+            "gap": -0.74,
+            "correlation": 0.114,
+            "change_count": 15,
+            "count": 16,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-05-20",
+            "cds_bps": 73.0,
+            "value": 32.5972319611,
+            "exclusion": null,
+            "gap": -0.41,
+            "correlation": 0.131,
+            "change_count": 16,
+            "count": 17,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-05-21",
+            "cds_bps": 76.0,
+            "value": 31.6914954557,
+            "exclusion": null,
+            "gap": 2.76,
+            "correlation": 0.075,
+            "change_count": 17,
+            "count": 18,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-05-22",
+            "cds_bps": 70.0,
+            "value": 32.8518508289,
+            "exclusion": null,
+            "gap": -2.19,
+            "correlation": -0.055,
+            "change_count": 18,
+            "count": 19,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-05-23",
+            "cds_bps": 73.0,
+            "value": 31.76579345,
+            "exclusion": null,
+            "gap": 1.4,
+            "correlation": -0.103,
+            "change_count": 19,
+            "count": 20,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-05-27",
+            "cds_bps": 76.0,
+            "value": 32.9730846309,
+            "exclusion": null,
+            "gap": -0.1,
+            "correlation": -0.047,
+            "change_count": 20,
+            "count": 21,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-05-28",
+            "cds_bps": 70.0,
+            "value": 32.1020933661,
+            "exclusion": null,
+            "gap": -0.52,
+            "correlation": 0.033,
+            "change_count": 21,
+            "count": 22,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-05-29",
+            "cds_bps": 73.0,
+            "value": 33.0494883088,
+            "exclusion": null,
+            "gap": -1.36,
+            "correlation": 0.067,
+            "change_count": 22,
+            "count": 23,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-05-30",
+            "cds_bps": 76.0,
+            "value": 32.171719753,
+            "exclusion": null,
+            "gap": 1.7,
+            "correlation": 0.032,
+            "change_count": 23,
+            "count": 24,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-06-02",
+            "cds_bps": 70.0,
+            "value": 33.3061340526,
+            "exclusion": null,
+            "gap": -2.98,
+            "correlation": -0.049,
+            "change_count": 24,
+            "count": 25,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-06-03",
+            "cds_bps": 73.0,
+            "value": 32.4149561496,
+            "exclusion": null,
+            "gap": 0.08,
+            "correlation": -0.078,
+            "change_count": 25,
+            "count": 26,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-06-04",
+            "cds_bps": null,
+            "value": 32.1396900132,
+            "exclusion": "missing_cds",
+            "gap": null,
+            "correlation": null,
+            "change_count": null,
+            "count": null,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-06-05",
+            "cds_bps": 70.0,
+            "value": 32.4978542005,
+            "exclusion": null,
+            "gap": -1.26,
+            "correlation": -0.078,
+            "change_count": 25,
+            "count": 27,
+            "difference_reason": "missing_prior_pair"
+          },
+          {
+            "date": "2025-06-06",
+            "cds_bps": 73.0,
+            "value": 31.642364254,
+            "exclusion": null,
+            "gap": 1.7,
+            "correlation": -0.103,
+            "change_count": 26,
+            "count": 28,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-06-09",
+            "cds_bps": 76.0,
+            "value": 32.7554226276,
+            "exclusion": null,
+            "gap": 0.54,
+            "correlation": -0.067,
+            "change_count": 27,
+            "count": 29,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-06-10",
+            "cds_bps": 70.0,
+            "value": 31.6624840251,
+            "exclusion": null,
+            "gap": 0.37,
+            "correlation": 0.005,
+            "change_count": 28,
+            "count": 29,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-06-11",
+            "cds_bps": 73.0,
+            "value": 32.8739670724,
+            "exclusion": null,
+            "gap": -0.88,
+            "correlation": 0.028,
+            "change_count": 28,
+            "count": 29,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-06-12",
+            "cds_bps": 108.0,
+            "value": 31.9318601772,
+            "exclusion": null,
+            "gap": 5.85,
+            "correlation": -0.149,
+            "change_count": 28,
+            "count": 29,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-06-13",
+            "cds_bps": 108.0,
+            "value": 32.9475389782,
+            "exclusion": null,
+            "gap": 2.47,
+            "correlation": -0.141,
+            "change_count": 28,
+            "count": 29,
+            "difference_reason": null
+          }
+        ],
+        "term_method": "single_expiry"
+      },
+      "raw_skew_vol": {
+        "metric_id": "scan_cds_skew_z",
+        "method_version": "joint-session-gap-v1",
+        "count": 33,
+        "sessions": 34,
+        "coverage": 0.9705882353,
+        "last_date": "2025-06-13",
+        "current_gap": 2.62,
+        "state": "credit",
+        "reason": null,
+        "last": {
+          "date": "2025-06-13",
+          "cds_bps": 108.0,
+          "value": 3.6874,
+          "exclusion": null,
+          "gap": 2.62,
+          "correlation": 0.262,
+          "change_count": 28,
+          "count": 29,
+          "difference_reason": null,
+          "cds_z": 3.5,
+          "pressure_z": 0.88
+        },
+        "percentile": 95.7,
+        "percentile_samples": 24,
+        "exclusions": {
+          "missing_cds": 1
+        },
+        "points": [
+          {
+            "date": "2025-04-28",
+            "cds_bps": 70.0,
+            "value": 3.2185,
+            "exclusion": null,
+            "gap": null,
+            "correlation": null,
+            "change_count": 0,
+            "count": 1,
+            "difference_reason": "missing_prior_pair"
+          },
+          {
+            "date": "2025-04-29",
+            "cds_bps": 73.0,
+            "value": 3.7527,
+            "exclusion": null,
+            "gap": null,
+            "correlation": null,
+            "change_count": 1,
+            "count": 2,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-04-30",
+            "cds_bps": 76.0,
+            "value": 3.4808,
+            "exclusion": null,
+            "gap": null,
+            "correlation": null,
+            "change_count": 2,
+            "count": 3,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-05-01",
+            "cds_bps": 70.0,
+            "value": 3.3789,
+            "exclusion": null,
+            "gap": null,
+            "correlation": null,
+            "change_count": 3,
+            "count": 4,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-05-02",
+            "cds_bps": 73.0,
+            "value": 3.7204,
+            "exclusion": null,
+            "gap": null,
+            "correlation": null,
+            "change_count": 4,
+            "count": 5,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-05-05",
+            "cds_bps": 76.0,
+            "value": 3.7301,
+            "exclusion": null,
+            "gap": null,
+            "correlation": null,
+            "change_count": 5,
+            "count": 6,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-05-06",
+            "cds_bps": 70.0,
+            "value": 3.4269,
+            "exclusion": null,
+            "gap": null,
+            "correlation": null,
+            "change_count": 6,
+            "count": 7,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-05-07",
+            "cds_bps": 73.0,
+            "value": 3.3269,
+            "exclusion": null,
+            "gap": null,
+            "correlation": null,
+            "change_count": 7,
+            "count": 8,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-05-08",
+            "cds_bps": 76.0,
+            "value": 3.6933,
+            "exclusion": null,
+            "gap": null,
+            "correlation": null,
+            "change_count": 8,
+            "count": 9,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-05-09",
+            "cds_bps": 70.0,
+            "value": 3.535,
+            "exclusion": null,
+            "gap": -1.08,
+            "correlation": null,
+            "change_count": 9,
+            "count": 10,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-05-12",
+            "cds_bps": 73.0,
+            "value": 3.3703,
+            "exclusion": null,
+            "gap": 0.87,
+            "correlation": 0.478,
+            "change_count": 10,
+            "count": 11,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-05-13",
+            "cds_bps": 76.0,
+            "value": 3.8611,
+            "exclusion": null,
+            "gap": -0.39,
+            "correlation": 0.506,
+            "change_count": 11,
+            "count": 12,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-05-14",
+            "cds_bps": 70.0,
+            "value": 3.5355,
+            "exclusion": null,
+            "gap": -1.04,
+            "correlation": 0.577,
+            "change_count": 12,
+            "count": 13,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-05-15",
+            "cds_bps": 73.0,
+            "value": 3.3656,
+            "exclusion": null,
+            "gap": 0.93,
+            "correlation": 0.524,
+            "change_count": 13,
+            "count": 14,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-05-16",
+            "cds_bps": 76.0,
+            "value": 3.3448,
+            "exclusion": null,
+            "gap": 2.07,
+            "correlation": 0.51,
+            "change_count": 14,
+            "count": 15,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-05-19",
+            "cds_bps": 70.0,
+            "value": 3.6233,
+            "exclusion": null,
+            "gap": -1.63,
+            "correlation": 0.37,
+            "change_count": 15,
+            "count": 16,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-05-20",
+            "cds_bps": 73.0,
+            "value": 3.5305,
+            "exclusion": null,
+            "gap": 0.03,
+            "correlation": 0.344,
+            "change_count": 16,
+            "count": 17,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-05-21",
+            "cds_bps": 76.0,
+            "value": 3.3573,
+            "exclusion": null,
+            "gap": 2.06,
+            "correlation": 0.308,
+            "change_count": 17,
+            "count": 18,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-05-22",
+            "cds_bps": 70.0,
+            "value": 3.7895,
+            "exclusion": null,
+            "gap": -2.52,
+            "correlation": 0.154,
+            "change_count": 18,
+            "count": 19,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-05-23",
+            "cds_bps": 73.0,
+            "value": 3.6339,
+            "exclusion": null,
+            "gap": -0.49,
+            "correlation": 0.126,
+            "change_count": 19,
+            "count": 20,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-05-27",
+            "cds_bps": 76.0,
+            "value": 3.4791,
+            "exclusion": null,
+            "gap": 1.49,
+            "correlation": 0.102,
+            "change_count": 20,
+            "count": 21,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-05-28",
+            "cds_bps": 70.0,
+            "value": 3.3097,
+            "exclusion": null,
+            "gap": 0.04,
+            "correlation": 0.141,
+            "change_count": 21,
+            "count": 22,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-05-29",
+            "cds_bps": 73.0,
+            "value": 3.723,
+            "exclusion": null,
+            "gap": -1.01,
+            "correlation": 0.179,
+            "change_count": 22,
+            "count": 23,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-05-30",
+            "cds_bps": 76.0,
+            "value": 3.4611,
+            "exclusion": null,
+            "gap": 1.57,
+            "correlation": 0.144,
+            "change_count": 23,
+            "count": 24,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-06-02",
+            "cds_bps": 70.0,
+            "value": 3.3646,
+            "exclusion": null,
+            "gap": -0.26,
+            "correlation": 0.16,
+            "change_count": 24,
+            "count": 25,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-06-03",
+            "cds_bps": 73.0,
+            "value": 3.7632,
+            "exclusion": null,
+            "gap": -1.24,
+            "correlation": 0.191,
+            "change_count": 25,
+            "count": 26,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-06-04",
+            "cds_bps": null,
+            "value": 3.5604,
+            "exclusion": "missing_cds",
+            "gap": null,
+            "correlation": null,
+            "change_count": null,
+            "count": null,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-06-05",
+            "cds_bps": 70.0,
+            "value": 3.4513,
+            "exclusion": null,
+            "gap": -0.69,
+            "correlation": 0.191,
+            "change_count": 25,
+            "count": 27,
+            "difference_reason": "missing_prior_pair"
+          },
+          {
+            "date": "2025-06-06",
+            "cds_bps": 73.0,
+            "value": 3.2419,
+            "exclusion": null,
+            "gap": 1.6,
+            "correlation": 0.165,
+            "change_count": 26,
+            "count": 28,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-06-09",
+            "cds_bps": 76.0,
+            "value": 3.7128,
+            "exclusion": null,
+            "gap": 0.22,
+            "correlation": 0.195,
+            "change_count": 27,
+            "count": 29,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-06-10",
+            "cds_bps": 70.0,
+            "value": 3.4368,
+            "exclusion": null,
+            "gap": -0.63,
+            "correlation": 0.239,
+            "change_count": 28,
+            "count": 29,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-06-11",
+            "cds_bps": 73.0,
+            "value": 3.408,
+            "exclusion": null,
+            "gap": 0.69,
+            "correlation": 0.203,
+            "change_count": 28,
+            "count": 29,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-06-12",
+            "cds_bps": 108.0,
+            "value": 3.6668,
+            "exclusion": null,
+            "gap": 4.06,
+            "correlation": 0.272,
+            "change_count": 28,
+            "count": 29,
+            "difference_reason": null
+          },
+          {
+            "date": "2025-06-13",
+            "cds_bps": 108.0,
+            "value": 3.6874,
+            "exclusion": null,
+            "gap": 2.62,
+            "correlation": 0.262,
+            "change_count": 28,
+            "count": 29,
+            "difference_reason": null
+          }
+        ],
+        "term_method": "single_expiry"
+      },
+      "spot": {
+        "metric_id": "scan_cds_inverse_spot_z",
+        "method_version": "joint-session-gap-v1",
+        "count": 33,
+        "sessions": 34,
+        "coverage": 0.9705882353,
+        "last_date": "2025-06-13",
+        "current_gap": 1.94,
+        "state": "credit",
+        "reason": null,
+        "last": {
+          "date": "2025-06-13",
+          "cds_bps": 108.0,
+          "value": 175.0,
+          "exclusion": null,
+          "gap": 1.94,
+          "correlation": -0.091,
+          "change_count": 28,
+          "count": 29,
+          "difference_reason": null,
+          "price_source": "nbbo_mid",
+          "cds_z": 3.5,
+          "pressure_z": 1.56
+        },
+        "percentile": 87.0,
+        "percentile_samples": 24,
+        "exclusions": {
+          "missing_cds": 1
+        },
+        "points": [
+          {
+            "date": "2025-04-28",
+            "cds_bps": 70.0,
+            "value": 175.0,
+            "exclusion": null,
+            "gap": null,
+            "correlation": null,
+            "change_count": 0,
+            "count": 1,
+            "difference_reason": "missing_prior_pair",
+            "price_source": "nbbo_mid"
+          },
+          {
+            "date": "2025-04-29",
+            "cds_bps": 73.0,
+            "value": 178.0,
+            "exclusion": null,
+            "gap": null,
+            "correlation": null,
+            "change_count": 1,
+            "count": 2,
+            "difference_reason": null,
+            "price_source": "nbbo_mid"
+          },
+          {
+            "date": "2025-04-30",
+            "cds_bps": 76.0,
+            "value": 181.0,
+            "exclusion": null,
+            "gap": null,
+            "correlation": null,
+            "change_count": 2,
+            "count": 3,
+            "difference_reason": null,
+            "price_source": "nbbo_mid"
+          },
+          {
+            "date": "2025-05-01",
+            "cds_bps": 70.0,
+            "value": 184.0,
+            "exclusion": null,
+            "gap": null,
+            "correlation": null,
+            "change_count": 3,
+            "count": 4,
+            "difference_reason": null,
+            "price_source": "nbbo_mid"
+          },
+          {
+            "date": "2025-05-02",
+            "cds_bps": 73.0,
+            "value": 176.0,
+            "exclusion": null,
+            "gap": null,
+            "correlation": null,
+            "change_count": 4,
+            "count": 5,
+            "difference_reason": null,
+            "price_source": "nbbo_mid"
+          },
+          {
+            "date": "2025-05-05",
+            "cds_bps": 76.0,
+            "value": 179.0,
+            "exclusion": null,
+            "gap": null,
+            "correlation": null,
+            "change_count": 5,
+            "count": 6,
+            "difference_reason": null,
+            "price_source": "nbbo_mid"
+          },
+          {
+            "date": "2025-05-06",
+            "cds_bps": 70.0,
+            "value": 182.0,
+            "exclusion": null,
+            "gap": null,
+            "correlation": null,
+            "change_count": 6,
+            "count": 7,
+            "difference_reason": null,
+            "price_source": "nbbo_mid"
+          },
+          {
+            "date": "2025-05-07",
+            "cds_bps": 73.0,
+            "value": 185.0,
+            "exclusion": null,
+            "gap": null,
+            "correlation": null,
+            "change_count": 7,
+            "count": 8,
+            "difference_reason": null,
+            "price_source": "nbbo_mid"
+          },
+          {
+            "date": "2025-05-08",
+            "cds_bps": 76.0,
+            "value": 177.0,
+            "exclusion": null,
+            "gap": null,
+            "correlation": null,
+            "change_count": 8,
+            "count": 9,
+            "difference_reason": null,
+            "price_source": "nbbo_mid"
+          },
+          {
+            "date": "2025-05-09",
+            "cds_bps": 70.0,
+            "value": 180.0,
+            "exclusion": null,
+            "gap": -0.94,
+            "correlation": null,
+            "change_count": 9,
+            "count": 10,
+            "difference_reason": null,
+            "price_source": "nbbo_mid"
+          },
+          {
+            "date": "2025-05-12",
+            "cds_bps": 73.0,
+            "value": 183.0,
+            "exclusion": null,
+            "gap": 1.01,
+            "correlation": 0.327,
+            "change_count": 10,
+            "count": 11,
+            "difference_reason": null,
+            "price_source": "nbbo_mid"
+          },
+          {
+            "date": "2025-05-13",
+            "cds_bps": 76.0,
+            "value": 175.0,
+            "exclusion": null,
+            "gap": -0.15,
+            "correlation": 0.375,
+            "change_count": 11,
+            "count": 12,
+            "difference_reason": null,
+            "price_source": "nbbo_mid"
+          },
+          {
+            "date": "2025-05-14",
+            "cds_bps": 70.0,
+            "value": 178.0,
+            "exclusion": null,
+            "gap": -1.51,
+            "correlation": 0.408,
+            "change_count": 12,
+            "count": 13,
+            "difference_reason": null,
+            "price_source": "nbbo_mid"
+          },
+          {
+            "date": "2025-05-15",
+            "cds_bps": 73.0,
+            "value": 181.0,
+            "exclusion": null,
+            "gap": 0.53,
+            "correlation": 0.365,
+            "change_count": 13,
+            "count": 14,
+            "difference_reason": null,
+            "price_source": "nbbo_mid"
+          },
+          {
+            "date": "2025-05-16",
+            "cds_bps": 76.0,
+            "value": 184.0,
+            "exclusion": null,
+            "gap": 2.42,
+            "correlation": 0.33,
+            "change_count": 14,
+            "count": 15,
+            "difference_reason": null,
+            "price_source": "nbbo_mid"
+          },
+          {
+            "date": "2025-05-19",
+            "cds_bps": 70.0,
+            "value": 176.0,
+            "exclusion": null,
+            "gap": -2.18,
+            "correlation": 0.107,
+            "change_count": 15,
+            "count": 16,
+            "difference_reason": null,
+            "price_source": "nbbo_mid"
+          },
+          {
+            "date": "2025-05-20",
+            "cds_bps": 73.0,
+            "value": 179.0,
+            "exclusion": null,
+            "gap": -0.11,
+            "correlation": 0.078,
+            "change_count": 16,
+            "count": 17,
+            "difference_reason": null,
+            "price_source": "nbbo_mid"
+          },
+          {
+            "date": "2025-05-21",
+            "cds_bps": 76.0,
+            "value": 182.0,
+            "exclusion": null,
+            "gap": 1.9,
+            "correlation": 0.054,
+            "change_count": 17,
+            "count": 18,
+            "difference_reason": null,
+            "price_source": "nbbo_mid"
+          },
+          {
+            "date": "2025-05-22",
+            "cds_bps": 70.0,
+            "value": 185.0,
+            "exclusion": null,
+            "gap": 0.37,
+            "correlation": 0.094,
+            "change_count": 18,
+            "count": 19,
+            "difference_reason": null,
+            "price_source": "nbbo_mid"
+          },
+          {
+            "date": "2025-05-23",
+            "cds_bps": 73.0,
+            "value": 177.0,
+            "exclusion": null,
+            "gap": -0.8,
+            "correlation": 0.149,
+            "change_count": 19,
+            "count": 20,
+            "difference_reason": null,
+            "price_source": "nbbo_mid"
+          },
+          {
+            "date": "2025-05-27",
+            "cds_bps": 76.0,
+            "value": 180.0,
+            "exclusion": null,
+            "gap": 1.24,
+            "correlation": 0.126,
+            "change_count": 20,
+            "count": 21,
+            "difference_reason": null,
+            "price_source": "nbbo_mid"
+          },
+          {
+            "date": "2025-05-28",
+            "cds_bps": 70.0,
+            "value": 183.0,
+            "exclusion": null,
+            "gap": -0.2,
+            "correlation": 0.158,
+            "change_count": 21,
+            "count": 22,
+            "difference_reason": null,
+            "price_source": "nbbo_mid"
+          },
+          {
+            "date": "2025-05-29",
+            "cds_bps": 73.0,
+            "value": 175.0,
+            "exclusion": null,
+            "gap": -1.39,
+            "correlation": 0.199,
+            "change_count": 22,
+            "count": 23,
+            "difference_reason": null,
+            "price_source": "nbbo_mid"
+          },
+          {
+            "date": "2025-05-30",
+            "cds_bps": 76.0,
+            "value": 178.0,
+            "exclusion": null,
+            "gap": 0.68,
+            "correlation": 0.178,
+            "change_count": 23,
+            "count": 24,
+            "difference_reason": null,
+            "price_source": "nbbo_mid"
+          },
+          {
+            "date": "2025-06-02",
+            "cds_bps": 70.0,
+            "value": 181.0,
+            "exclusion": null,
+            "gap": -0.75,
+            "correlation": 0.204,
+            "change_count": 24,
+            "count": 25,
+            "difference_reason": null,
+            "price_source": "nbbo_mid"
+          },
+          {
+            "date": "2025-06-03",
+            "cds_bps": 73.0,
+            "value": 184.0,
+            "exclusion": null,
+            "gap": 1.3,
+            "correlation": 0.185,
+            "change_count": 25,
+            "count": 26,
+            "difference_reason": null,
+            "price_source": "nbbo_mid"
+          },
+          {
+            "date": "2025-06-04",
+            "cds_bps": null,
+            "value": 176.0,
+            "exclusion": "missing_cds",
+            "gap": null,
+            "correlation": null,
+            "change_count": null,
+            "count": null,
+            "difference_reason": null,
+            "price_source": "nbbo_mid"
+          },
+          {
+            "date": "2025-06-05",
+            "cds_bps": 70.0,
+            "value": 179.0,
+            "exclusion": null,
+            "gap": -1.4,
+            "correlation": 0.185,
+            "change_count": 25,
+            "count": 27,
+            "difference_reason": "missing_prior_pair",
+            "price_source": "nbbo_mid"
+          },
+          {
+            "date": "2025-06-06",
+            "cds_bps": 73.0,
+            "value": 182.0,
+            "exclusion": null,
+            "gap": 0.73,
+            "correlation": 0.167,
+            "change_count": 26,
+            "count": 28,
+            "difference_reason": null,
+            "price_source": "nbbo_mid"
+          },
+          {
+            "date": "2025-06-09",
+            "cds_bps": 76.0,
+            "value": 185.0,
+            "exclusion": null,
+            "gap": 2.76,
+            "correlation": 0.152,
+            "change_count": 27,
+            "count": 29,
+            "difference_reason": null,
+            "price_source": "nbbo_mid"
+          },
+          {
+            "date": "2025-06-10",
+            "cds_bps": 70.0,
+            "value": 177.0,
+            "exclusion": null,
+            "gap": -2.19,
+            "correlation": 0.044,
+            "change_count": 28,
+            "count": 29,
+            "difference_reason": null,
+            "price_source": "nbbo_mid"
+          },
+          {
+            "date": "2025-06-11",
+            "cds_bps": 73.0,
+            "value": 180.0,
+            "exclusion": null,
+            "gap": -0.05,
+            "correlation": 0.044,
+            "change_count": 28,
+            "count": 29,
+            "difference_reason": null,
+            "price_source": "nbbo_mid"
+          },
+          {
+            "date": "2025-06-12",
+            "cds_bps": 108.0,
+            "value": 183.0,
+            "exclusion": null,
+            "gap": 5.72,
+            "correlation": -0.061,
+            "change_count": 28,
+            "count": 29,
+            "difference_reason": null,
+            "price_source": "nbbo_mid"
+          },
+          {
+            "date": "2025-06-13",
+            "cds_bps": 108.0,
+            "value": 175.0,
+            "exclusion": null,
+            "gap": 1.94,
+            "correlation": -0.091,
+            "change_count": 28,
+            "count": 29,
+            "difference_reason": null,
+            "price_source": "nbbo_mid"
+          }
+        ],
+        "term_method": null
+      }
+    }
+  },
+  "scan_summary": {
+    "divergent": {
+      "count": 4,
+      "examples": [
+        {
+          "symbol": "LAB-X",
+          "issuer": "LAB-X",
+          "mapping": "issuer",
+          "metric": "raw_skew_vol",
+          "state": "credit",
+          "gap": 2.62,
+          "date": "2025-06-13"
+        },
+        {
+          "symbol": "LAB-X",
+          "issuer": "LAB-X",
+          "mapping": "issuer",
+          "metric": "atm_iv_pct",
+          "state": "credit",
+          "gap": 2.47,
+          "date": "2025-06-13"
+        }
+      ]
+    },
+    "confirmed": {
+      "count": 0,
+      "examples": []
+    },
+    "total": 4,
+    "available": 4
+  }
+}

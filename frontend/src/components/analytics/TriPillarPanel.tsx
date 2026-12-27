@@ -240,22 +240,22 @@ export const TriPillarPanel: React.FC = () => {
             key: 'liquidity_to_fear_breadth' as const,
             zh: '领先/滞后相关性：流动性压力 → 期权恐慌广度',
             en: 'Lead-Lag Corr: Liquidity Stress → Options Fear Breadth',
-            hintZh: '正滞后 (+5D/+10D) 越高，代表流动性收紧领先期权偏度爆发',
-            hintEn: 'Positive lag (+5D/+10D) means liquidity tightening leads options fear',
+            hintZh: '正滞后将当日压力与后续交易日的期权广度配对，不代表预测能力',
+            hintEn: 'Positive lag pairs stress with later options breadth. Correlation alone cannot establish prediction.',
           },
           {
             key: 'liquidity_to_big_tech_cds' as const,
             zh: '领先/滞后相关性：流动性压力 → 科技 5Y CDS',
             en: 'Lead-Lag Corr: Liquidity Stress → Big Tech 5Y CDS',
-            hintZh: '检验货币市场紧张对企业信用利差走阔的传导时滞',
-            hintEn: 'Measures transmission lag from funding tightness to corporate CDS',
+            hintZh: '比较不同交易日偏移下的流动性压力与科技企业 CDS',
+            hintEn: 'Compare liquidity stress and Big Tech CDS at different session offsets',
           },
           {
             key: 'move_to_spy_iv' as const,
             zh: '领先/滞后相关性：美债 MOVE → SPY 30D IV',
             en: 'Lead-Lag Corr: Treasury MOVE → SPY 30D IV',
-            hintZh: '衡量债市利率波动向股市隐含波动率的跨资产传导',
-            hintEn: 'Measures bond-vol to equity-vol cross-asset transmission',
+            hintZh: '比较不同交易日偏移下的 MOVE 与 SPY 平值 IV',
+            hintEn: 'Compare MOVE and SPY ATM IV at different session offsets',
           },
         ].map((item) => {
           const rows = data.lead_lag[item.key] || [];
@@ -267,7 +267,8 @@ export const TriPillarPanel: React.FC = () => {
               <div className="text-[10px] text-slate-500 break-words">{t('滞后日 / 实际配对数','Lag / observed pairs')} · {rows.map(r => r.lag_days+'d/'+r.samples).join(' · ')}</div>
               {!hasAny ? (
                 <div className="h-[160px] flex items-center justify-center text-[11px] text-slate-500">
-                  {t('样本不足 (需 ≥10 对齐日)', 'Insufficient overlap (need ≥10 aligned days)')}
+                  {t('配对不足或方差过小', 'Insufficient pairs or negligible variance')}
+                  {data.lead_lag_min_pairs != null && ` · n ≥ ${data.lead_lag_min_pairs}`}
                 </div>
               ) : (
                 <div className="h-[160px]">

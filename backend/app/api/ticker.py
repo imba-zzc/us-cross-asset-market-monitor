@@ -8,6 +8,8 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy.orm import Session
 from ..analytics.advanced_vol import StrategyUnavailable, build_strategy_template, evaluate_option_strategy
+from ..analytics.surface_research import compare_slices
+from ..db.surface_repository import read_archives
 from ..config import CONFIG_DIR, MAC_DESKTOP, settings
 from ..local_files import replace_json
 from ..db.database import get_db
@@ -260,6 +262,26 @@ def evaluate_ticker_strategy(
         "regime_key": record.regime_key,
         **result,
     }
+
+
+@router.get("/{symbol}/volatility-research")
+def get_volatility_research(
+    symbol: str,
+    as_of_date: datetime.date,
+    date_a: Optional[datetime.date] = None,
+    date_b: Optional[datetime.date] = None,
+    db: Session = Depends(get_db),
+):
+    """Read-only EOD archive. B defaults to the drawer date, A to the preceding archived session."""
+    sym = symbol.strip().upper()
+    if not SYMBOL_PATTERN.fullmatch(sym) or any(d and d > as_of_date for d in (date_a, date_b)):
+        raise HTTPException(422, "Invalid symbol or date beyond as_of_date")
+    b = (date_b or as_of_date).isoformat()
+    dates, a, records, failures = read_archives(
+        db, sym, as_of_date.isoformat(), date_a.isoformat() if date_a else None, b)
+    return dict(symbol=sym, as_of_date=as_of_date, archive_dates=dates,
+                data_label="THETADATA FREE EOD · 1-DAY DELAYED", iv_method="local_bsm", delta_method="local_bsm",
+                **compare_slices(records, failures, a, b))
 
 
 @router.get("/{symbol}/term-structure")

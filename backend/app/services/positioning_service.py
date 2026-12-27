@@ -518,13 +518,19 @@ class PositioningService:
         db: Session,
         lookback_days: int = 730,
         report_mode: CftcReportMode = "futures_only",
+        *, as_of_date: Optional[datetime.date] = None, published_reports: Optional[set[str]] = None,
     ) -> PositioningDashboardResponse:
-        cta_as_of = get_latest_cta_date(db)
-        cftc_as_of = get_latest_cftc_date(db, report_mode=report_mode)
-        last_synced = get_last_positioning_sync_time(db)
-
-        cta_map = get_cta_series_map(db)
-        cftc_map = get_cftc_series_map(db, report_mode=report_mode)
+        cta_map = get_cta_series_map(db, end_date=as_of_date.isoformat() if as_of_date else None)
+        cftc_map = get_cftc_series_map(db, report_mode=report_mode, published_reports=(
+            (published_reports or set()) if as_of_date else None))
+        if as_of_date:
+            cta_as_of = max((rows[-1].obs_date for rows in cta_map.values()), default=None)
+            cftc_as_of = max((rows[-1].report_date for rows in cftc_map.values()), default=None)
+            last_synced = None
+        else:
+            cta_as_of = get_latest_cta_date(db)
+            cftc_as_of = get_latest_cftc_date(db, report_mode=report_mode)
+            last_synced = get_last_positioning_sync_time(db)
 
         diagnostics = []
         anchor_date = cta_as_of or cftc_as_of
@@ -552,6 +558,7 @@ class PositioningService:
                 cftc_map.get(spec.symbol, []),
                 report_mode=report_mode,
                 stale_days=settings.POSITIONING_CFTC_STALE_DAYS,
+                today=as_of_date,
             )
             for spec in POSITIONING_CONTRACTS
         ]
@@ -580,7 +587,7 @@ class PositioningService:
             cta_default_history, cftc_default_history, eq_agg_sliced = {}, {}, []
 
         # Load Simplify CTA live book & Benchmark CTA ETFs
-        simp_snap = get_latest_cta_reference_snapshot(db, "simplify_cta_book")
+        simp_snap = None if as_of_date else get_latest_cta_reference_snapshot(db, "simplify_cta_book")
         simplify_book: Optional[SimplifyCtaBook] = None
         if simp_snap and simp_snap.get("payload"):
             try:
@@ -589,7 +596,7 @@ class PositioningService:
                 diagnostics.append("invalid_cta_snapshot")
                 logger.warning("Failed to deserialize Simplify CTA snapshot: %s", type(e).__name__)
 
-        etf_snap = get_latest_cta_reference_snapshot(db, "cta_benchmark_etfs")
+        etf_snap = None if as_of_date else get_latest_cta_reference_snapshot(db, "cta_benchmark_etfs")
         benchmark_etfs = build_benchmark_etf_cards(
             etf_snap.get("payload") if etf_snap else None,
             cta_rows_by_symbol=cta_map,
@@ -610,7 +617,7 @@ class PositioningService:
         cftc_val_corr = round(float(np.mean(comm_corrs)), 3) if comm_corrs else None
 
         # Staleness checks
-        today = datetime.date.today()
+        today = as_of_date or datetime.date.today()
         is_cftc_stale = False
         if cftc_as_of:
             try:

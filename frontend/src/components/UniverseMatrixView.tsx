@@ -1,5 +1,6 @@
 'use client';
 
+import { demoNotice } from '../lib/lesson';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Compass, Info, Route } from 'lucide-react';
 import { TickerSkewRecord } from '../types/dashboard';
@@ -415,6 +416,7 @@ export const UniverseMatrixView: React.FC<UniverseMatrixViewProps> = ({
           {/* Floating Hovered Ticker Card */}
           {hovered && (
             <div className="absolute top-3 right-3 p-3 rounded-lg bg-white/95 dark:bg-[#070d1a]/95 border border-sky-400 dark:border-sky-600 shadow-lg font-mono text-xs pointer-events-none min-w-[200px]">
+              {forceMock && <p className="mb-1 max-w-60 text-[11px]">{demoNotice} · {t('本地 BSM 估算 IV / Δ','Local BSM IV / Δ estimates')}</p>}
               <div className="font-bold text-slate-900 dark:text-white flex justify-between border-b border-slate-200 dark:border-slate-800 pb-1 mb-1.5">
                 <span>{hovered.symbol}</span>
                 <span className="text-sky-600 dark:text-sky-400">

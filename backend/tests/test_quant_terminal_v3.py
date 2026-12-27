@@ -318,6 +318,8 @@ def _seed_three_pillars(db_session):
 def test_workspace_tri_pillar_dispersion_portfolio_and_reports_api(api_client, db_session, monkeypatch, quoted_terms):
     from app.config import settings
     monkeypatch.setattr(settings, "SKEW_SCORE_METHOD", "cross_sectional_percentile")
+    # Freeze the expected delayed EOD to the last synthetic session for live alert evaluation.
+    monkeypatch.setattr("app.services.option_health.previous_us_trading_day", lambda: datetime.date(2026, 11, 30))
     _seed_three_pillars(db_session)
 
     # 1. Watchlist SQLite CRUD

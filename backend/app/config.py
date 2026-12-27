@@ -13,6 +13,35 @@ from . import __version__
 logger = logging.getLogger(__name__)
 
 
+CHART_VERSION = "cross-chart-v1"
+CHART_MAX_SERIES = 6
+CHART_MAX_DAYS = 3653
+CHART_MAX_LAG = 26
+CHART_MAX_WINDOW = 252
+CHART_DEFAULT_DAYS = 365
+CHART_DEFAULT_WINDOW = 20
+CHART_DEFAULT_LAG = 5
+
+# Fixed numerical guards shared by the original alert and the independent scanner.
+PAIR_STD_EPSILON = 1e-9
+PEARSON_NORM_EPSILON = 1e-12
+
+# Frozen spot Delta coordinates for the archived slice study. ATM is K = F.
+SURFACE_RESEARCH_VERSION = "eod-slices-v1"
+SURFACE_RESEARCH_MIN_LAYERS = 3
+SURFACE_RESEARCH_AXIS = {
+    "P10": -.10, "P25": -.25, "P40": -.40, "ATM": None, "C40": .40, "C25": .25, "C10": .10,
+}
+
+# Frozen calendar-day windows by comparison version (1D always uses the bond calendar).
+CDS_CHANGE_VERSION = "cds-change-v2"
+CDS_CHANGE_WINDOWS = {
+    CDS_CHANGE_VERSION: {5: (5, 16), 30: (28, 45)},
+    "credit-v1": {5: (5, 16), 30: (28, 45)},
+    "cross-v1": {5: (5, 16), 30: (25, 48)},
+}
+CDS_CHANGE_WARMUP = max(upper for windows in CDS_CHANGE_WINDOWS.values() for _, upper in windows.values())
+
 MAC_DESKTOP = sys.platform == "darwin" and os.environ.get("UQT_MAC_DESKTOP") == "1"
 
 
@@ -199,6 +228,7 @@ class Settings(BaseSettings):
     ALERT_SKEW_HIGH: float = Field(default=90.0)
     ALERT_SKEW_LOW: float = Field(default=10.0)
     ALERT_IV_HIGH: float = Field(default=80.0)
+    ALERT_CDS_WIDENING_30D_BPS: float = Field(default=25.0, gt=0)
     ALERT_CDS_WIDENING_BPS: float = Field(default=15.0)
     ALERT_LIQUIDITY_STRESS: float = Field(default=60.0)
     ALERT_SOFR_IORB_BPS: float = Field(default=8.0)
@@ -275,8 +305,26 @@ class Settings(BaseSettings):
     ALERT_IV_LOW: float = Field(20, ge=0, lt=50)
     RADAR_TERM_SCALE_VOL: float = Field(5, gt=0)
     ALERT_VRP_ABS_VOL: float = Field(10, gt=0)
-    ALERT_DIVERGENCE_Z: float = Field(2, gt=0)
-    ALERT_MERTON_ABS_BPS: float = Field(25, gt=0)
+    # Actual releases keyed by report date. Never infer a publication from the normal weekly schedule.
+    CFTC_PUBLICATIONS: Dict[str, str] = Field(default_factory=dict)
+    OVERVIEW_HISTORY_DAYS: int = Field(90, ge=1, le=730)
+    OVERVIEW_TREND_POINTS: int = Field(12, ge=2, le=100)
+    OVERVIEW_RANK_MIN: int = Field(10, ge=2)
+    SCANNER_WINDOW_SESSIONS: int = Field(30, ge=2, le=252)
+    SCANNER_GAP_Z: float = Field(1.25, gt=0, allow_inf_nan=False)
+    REGIME_MIN_COVERAGE: float = Field(0.8, gt=0, le=1)
+    REGIME_MIN_WINDOWS: int = Field(2, ge=2)
+    EVENT_MIN_CLUSTERS: int = Field(10, ge=2)
+    EVENT_BOOTSTRAP_DRAWS: int = Field(2000, ge=100, le=10000)
+    EVENT_BOOTSTRAP_SEED: int = Field(42, ge=0, le=4294967295)
+    EVENT_MAX_DAYS: int = Field(3653, ge=1)
+    CROSS_ASSET_MIN_PAIRS: int = Field(10, ge=2)
+    LEAD_LAG_MIN_PAIRS: int = Field(10, ge=2)
+    DIVERGENCE_CLASS_Z: float = Field(1.25, gt=0, allow_inf_nan=False)
+    DIVERGENCE_IV_RANK_BELOW: float = Field(45, ge=0, le=100)
+    MERTON_COLOR_BPS: float = Field(10, ge=0, allow_inf_nan=False)
+    ALERT_DIVERGENCE_Z: float = Field(2, gt=0, allow_inf_nan=False)
+    ALERT_MERTON_ABS_BPS: float = Field(25, gt=0, allow_inf_nan=False)
     CDS_ANCHOR_MAX_AGE_DAYS: int = Field(default=14, ge=0)
     CDS_STALE_THRESHOLD_DAYS: int = Field(default=7)
 

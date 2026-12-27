@@ -2,6 +2,8 @@ from __future__ import annotations
 from typing import Optional, List, Literal, Dict, Any
 from pydantic import BaseModel, Field
 
+from .metrics import OPTION_SOURCE
+
 
 class CdsEntityConfig(BaseModel):
     symbol: str
@@ -86,6 +88,55 @@ class CdsSparkPoint(BaseModel):
     par_spread_bps: float
 
 
+class CdsComparison(BaseModel):
+    version: str
+    target_days: int
+    end_date: Optional[str] = None
+    baseline_date: Optional[str] = None
+    actual_days: Optional[int] = None
+    change_bps: Optional[float] = None
+    status: Literal["exact", "within_window", "unavailable"] = "unavailable"
+    reason: Optional[str] = None
+
+
+class CdsChange(CdsComparison):
+    legacy: Dict[str, CdsComparison] = Field(default_factory=dict)
+
+
+class MertonAudit(BaseModel):
+    metric_id: str
+    method_version: str
+    option_source: str = OPTION_SOURCE
+    horizon_years: int = 5
+    window_start: str | None
+    window_end: str | None
+    sample_count: int
+    sample_start: str | None
+    sample_end: str | None
+    option_date: str | None
+    reference_cds_bps: float | None
+    actual_cds_bps: float | None
+    reference_iv: float | None
+    reference_iv_source: Literal["paired_atm_median", "range_midpoint", "snapshot_atm"]
+    range_source: str | None
+    atm_iv: float | None
+    reference_spot: float | None
+    spot: float | None
+    calibrated_leverage: float | None
+    effective_leverage: float | None
+    risk_free_rate: float | None
+    rate_source: str | None
+    recovery_rate: float
+    fair_cds_bps: float | None
+    residual_bps: float | None
+    residual_direction: Literal["actual_minus_fair"] = "actual_minus_fair"
+    color_band: Literal["wide", "tight", "neutral", "unavailable"]
+    color_threshold_bps: float
+    reason: str | None
+    expires_on: str | None
+    alert_blocked_by: str | None
+
+
 class CdsEntityOverview(BaseModel):
     symbol: str
     name: str
@@ -102,6 +153,8 @@ class CdsEntityOverview(BaseModel):
     tenor_label: str = "5Y"
     maturity_date: Optional[str] = None
 
+    alert_reasons: List[Literal["5d", "30d", "inverted"]] = Field(default_factory=list)
+    cds_changes: Dict[str, CdsChange] = Field(default_factory=dict)
     change_1d_bps: Optional[float] = None
     change_5d_bps: Optional[float] = None
     change_30d_bps: Optional[float] = None
@@ -132,6 +185,7 @@ class CdsEntityOverview(BaseModel):
     merton_fair_cds_bps: Optional[float] = None
     merton_residual_bps: Optional[float] = None
     merton_implied_leverage: Optional[float] = None
+    merton: MertonAudit | None = None
 
     active_days_count: int = 0
     total_trades_count: int = 0

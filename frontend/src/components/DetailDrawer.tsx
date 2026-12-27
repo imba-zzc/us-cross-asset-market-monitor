@@ -1,6 +1,8 @@
+import { demoNotice } from '../lib/lesson';
 import React, { useEffect, useMemo, useState } from 'react';
 import { DrawerRisk, DrawerCredit } from './DrawerRisk';
 import { DrawerAudit } from './DrawerAudit';
+import { VolatilityResearch } from './volatility/VolatilityResearch';
 import {
   X,
   Info,
@@ -210,10 +212,10 @@ export const DetailDrawer: React.FC<DetailDrawerProps> = ({
   const termWeights = termInputs.map(leg =>
     `${leg.expiration} · ${leg.dte}D × ${(leg.weight * 100).toFixed(2)}%`
   ).join(' + ') || activeRecord.expiration || 'N/A';
-  const termTooltip = [t('IV 为本地 BSM 估计', 'IV is a local BSM estimate'), termLabel, method, termWeights].join(' · ');
-
   const isDemo = activeRecord.provider?.toLowerCase().startsWith('mock');
-  const sourceLabel = isDemo ? 'DEMO DATA' : 'THETADATA FREE EOD · 1-DAY DELAYED';
+  const termTooltip = (isDemo ? demoNotice+' · ' : '') + [t('IV 为本地 BSM 估计', 'IV is a local BSM estimate'), termLabel, method, termWeights].join(' · ');
+
+  const sourceLabel = isDemo ? demoNotice : 'THETADATA FREE EOD · 1-DAY DELAYED';
 
   const handleLoadTermCurve = async () => {
     setLoadingTermCurve(true);
@@ -475,6 +477,11 @@ export const DetailDrawer: React.FC<DetailDrawerProps> = ({
             </div>
           </div>
 
+          {!isDemo && (
+            <VolatilityResearch key={record.symbol + record.valuation_date}
+              symbol={record.symbol} asOf={record.valuation_date} history={history} />
+          )}
+
           {/* Secondary Enriched Quant Metrics Strip (VRP, Butterfly, Implied Move, P/C Volume) */}
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-xs">
             <div className="p-3 rounded-lg bg-slate-50 dark:bg-[#0b111e] border border-terminal-border">
@@ -708,7 +715,10 @@ export const DetailDrawer: React.FC<DetailDrawerProps> = ({
                         fontSize: 12,
                         fontFamily: 'monospace',
                       }}
-                      labelFormatter={(v) => `Moneyness: ${Number(v) > 0 ? '+' : ''}${v}% vs Fwd`}
+                      labelFormatter={(v) => <div className="max-w-60 whitespace-normal">
+                        {isDemo && <div>{demoNotice} · {t('本地 BSM 估算 IV','Local BSM IV estimate')}</div>}
+                        {t('相对远期','Moneyness vs forward')} {Number(v) > 0 ? '+' : ''}{v}%
+                      </div>}
                       formatter={(val: any, name: string) => [`${Number(val).toFixed(1)}%`, name]}
                     />
                     <Line
@@ -794,6 +804,7 @@ export const DetailDrawer: React.FC<DetailDrawerProps> = ({
 
                 <button
                   type="button"
+                  disabled={isDemo}
                   onClick={() => setShowAddAnn((p) => !p)}
                   className="px-2 py-0.5 rounded text-[11px] font-mono border border-terminal-border bg-slate-100 dark:bg-slate-900 text-amber-700 dark:text-amber-300 hover:border-amber-500 flex items-center gap-1"
                 >

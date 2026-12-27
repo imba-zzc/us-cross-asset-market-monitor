@@ -13,6 +13,7 @@ from pydantic import TypeAdapter, ValidationError
 
 from . import analytics as a, inputs as i, options as o
 from . import fundamentals as f, strategy as s
+from . import events, research
 from .client import Terminal
 from .errors import Fault
 from .schemas import Envelope, ToolError, Record
@@ -77,7 +78,7 @@ TOOLS = {
         i.Cross,
         a.CrossData,
         a.cross,
-        "Check health then review DTCC 5Y CDS bps vs local IV percent, exact pairs and divergence Z. "
+        "Check health then review DTCC 5Y CDS bps vs local IV percent, exact pairs and Z(CDS) − Z(25Δ Put IV). "
         "Eastern evaluation includes credit through that date and delayed options through the prior session.",
     ),
     "get_macro_regime": Tool(
@@ -115,6 +116,36 @@ TOOLS = {
         s.strategy,
         "Check health then price one strict EOD template at quoted midpoints in USD. "
         "Local IV decimal. Signed grid extrema only. Synthetic demo must be explicit. No orders.",
+    ),
+    "compare_market_snapshots": Tool(
+        i.Comparison, research.ComparisonData, research.compare,
+        "Compare two Eastern dates or frozen snapshot IDs. Strict by default for dates. "
+        "Inspect signed B minus A, both observation dates, units and incompatibility reasons.",
+    ),
+    "scan_divergences": Tool(
+        i.Scan, research.ScanData, research.scanner,
+        "Scan rolling CDS vs local option IV, skew or inverse spot by absolute Z gap. "
+        "Supply as_of_date (revised by default) or snapshot_id. Check exact dates and coverage.",
+    ),
+    "explain_signal": Tool(
+        i.Explain, research.Explanation, research.scanner,
+        "Audit the original equity-credit alert, rule thresholds, supporting and opposing evidence. "
+        "Supply as_of_date (revised by default) or snapshot_id. The rolling scanner is independent.",
+    ),
+    "get_data_provenance": Tool(
+        i.Provenance, research.ProvenanceData, research.provenance,
+        "Trace a catalog metric in a replay reading. Supply as_of_date (strict by default) or snapshot_id. "
+        "Omit symbol for overview metrics. For scanner readings use the credit issuer code.",
+    ),
+    "run_event_study": Tool(
+        i.EventStudy, events.Report, events.preview,
+        "Preview one symbol's revised historical events through Eastern end. Match basis=alert for explain_signal "
+        "or scanner for scan_divergences. Inspect per-horizon samples, skipped exits and cluster uncertainty.",
+    ),
+    "find_similar_regimes": Tool(
+        i.Similar, research.SimilarData, research.scanner,
+        "Find earlier disjoint windows for one CDS and equity pair by scanner Z distances without returns. "
+        "Supply as_of_date (revised, 730 days by default) or snapshot_id. Inspect feature contributions and exclusions.",
     ),
 }
 

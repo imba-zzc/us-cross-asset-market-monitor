@@ -2,6 +2,7 @@
 
 import React, { useMemo } from 'react';
 import { Search, ArrowUpDown, Eye, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { CdsMove } from './CdsMove';
 import { CdsEntityOverview } from '../../types/cds';
 import { useTheme } from '../ThemeProvider';
 import { useLanguage } from '../LanguageProvider';
@@ -62,24 +63,6 @@ function spreadColorClass(bps?: number | null): string {
   if (bps >= 150) return 'text-orange-600 dark:text-orange-400';
   if (bps >= 80) return 'text-sky-700 dark:text-sky-300';
   return 'text-emerald-600 dark:text-emerald-400';
-}
-
-function deltaBadge(val?: number | null) {
-  if (val == null) return <span className="text-slate-400 dark:text-slate-600">N/A</span>;
-  const sign = val > 0 ? '+' : '';
-  // Wider CDS spread = deteriorating credit risk (rose/amber); Tighter = improving (emerald)
-  const cls =
-    val > 1.0
-      ? 'text-rose-600 dark:text-rose-400'
-      : val < -1.0
-      ? 'text-emerald-600 dark:text-emerald-400'
-      : 'text-slate-500 dark:text-slate-400';
-  return (
-    <span className={`font-semibold ${cls}`}>
-      {sign}
-      {val.toFixed(1)}
-    </span>
-  );
 }
 
 export const CdsEntityTable: React.FC<CdsEntityTableProps> = ({
@@ -204,6 +187,11 @@ export const CdsEntityTable: React.FC<CdsEntityTableProps> = ({
         </div>
       </div>
 
+      {entities.some(e => e.options_symbol) && (
+        <p className="px-4 pb-2 text-[11px] text-slate-600 dark:text-slate-400">
+          THETADATA FREE EOD · 1-DAY DELAYED · {t('IV 和 Delta 为本地 BSM 估算', 'Local BSM estimates for IV and Delta')}
+        </p>
+      )}
       {/* Responsive Table */}
       <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse font-mono text-xs">
@@ -214,8 +202,8 @@ export const CdsEntityTable: React.FC<CdsEntityTableProps> = ({
               <th className="py-3 px-3">{t('分组', 'Group')}</th>
               <th className="py-3 px-3 text-right">{t('5Y 平价利差', '5Y Par Spread')}</th>
               <th className="py-3 px-3 text-right">{t('相对 CDX.IG', 'vs CDX.IG')}</th>
-              <th className="py-3 px-3 text-right">5D Δ (bp)</th>
-              <th className="py-3 px-3 text-right">30D Δ (bp)</th>
+              <th className="py-3 px-3 text-right">{t('目标 5D Δ', 'Target 5D Δ')}</th>
+              <th className="py-3 px-3 text-right">{t('目标 30D Δ', 'Target 30D Δ')}</th>
               <th className="py-3 px-3 text-right">{t('隐含5年违约率', 'Implied 5Y PD')}</th>
               <th className="py-3 px-3 text-right">{t('期限曲线 / 期权', 'Curve / Options')}</th>
               <th className="py-3 px-3 text-center">{t('走势', 'Trend')}</th>
@@ -369,10 +357,10 @@ export const CdsEntityTable: React.FC<CdsEntityTableProps> = ({
                   </td>
 
                   {/* 5D Change */}
-                  <td className="py-3 px-3 text-right">{deltaBadge(ent.change_5d_bps)}</td>
+                  <td className="py-3 px-3 text-right"><CdsMove change={ent.cds_changes?.['5d']} /></td>
 
                   {/* 30D Change */}
-                  <td className="py-3 px-3 text-right">{deltaBadge(ent.change_30d_bps)}</td>
+                  <td className="py-3 px-3 text-right"><CdsMove change={ent.cds_changes?.['30d']} /></td>
 
                   {/* Implied 5Y PD */}
                   <td className="py-3 px-3 text-right">

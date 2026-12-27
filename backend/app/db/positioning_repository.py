@@ -133,10 +133,13 @@ def get_cftc_series_map(
     report_mode: str = "futures_only",
     start_date: Optional[str] = None,
     symbols: Optional[Sequence[str]] = None,
+    *, published_reports: Optional[set[str]] = None,
 ) -> Dict[str, List[CftcPositioningRecordDB]]:
     q = db.query(CftcPositioningRecordDB).filter(
         CftcPositioningRecordDB.report_mode == report_mode
     )
+    if published_reports is not None:
+        q = q.filter(CftcPositioningRecordDB.report_date.in_(published_reports))
     if start_date:
         q = q.filter(CftcPositioningRecordDB.report_date >= start_date)
     if symbols:
@@ -152,8 +155,11 @@ def get_cta_series_map(
     db: Session,
     start_date: Optional[str] = None,
     symbols: Optional[Sequence[str]] = None,
+    *, end_date: Optional[str] = None,
 ) -> Dict[str, List[CtaPositioningRecordDB]]:
     q = db.query(CtaPositioningRecordDB)
+    if end_date:
+        q = q.filter(CtaPositioningRecordDB.obs_date <= end_date, CtaPositioningRecordDB.is_live_quote == 0)
     if start_date:
         q = q.filter(CtaPositioningRecordDB.obs_date >= start_date)
     if symbols:

@@ -8,7 +8,7 @@ import sys
 import threading
 from pathlib import Path
 
-from .exports import download, navigation
+from .exports import chart_export, download, navigation
 from .paths import MAC_PROFILE
 from .preferences import Preferences
 
@@ -171,7 +171,17 @@ def run(runtime, paths, args, report, title, splash):
             if not frame.isMainFrame() or navigation(str(frame.request().URL()), runtime.url) != "page":
                 return
             try:
-                prefs.update(json.loads(str(message.body())))
+                payload = json.loads(str(message.body()))
+                if isinstance(payload, dict) and set(payload) == {"chart"}:
+                    if not exports.busy:
+                        try:
+                            name, body = chart_export(payload["chart"])
+                            exports.busy = True
+                            exports.present(name, body)
+                        except (ValueError, TypeError, OSError):
+                            exports.finish("failed")
+                    return
+                prefs.update(payload)
                 install_script(controller)
             except (ValueError, TypeError, OSError):
                 alert("偏好未保存，请检查配置目录 / Cannot save preferences. Check the config folder.")

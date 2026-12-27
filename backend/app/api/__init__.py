@@ -1,3 +1,4 @@
+from .replay import router as replay_router
 from .overview import router as overview_router
 from .health import router as health_router
 from .config import router as config_router
@@ -12,6 +13,7 @@ from .valuation import router as valuation_router
 from .positioning import router as positioning_router
 
 __all__ = [
+    "replay_router",
     "overview_router",
     "health_router",
     "config_router",

@@ -35,7 +35,7 @@ def encode_chains(chains):
                                     separators=(",", ":")).encode()) if chains else None
 
 
-def decode_chains(blob):
+def decode_chains(blob, *, rejected_expirations: Optional[List[str]] = None):
     import zlib
     from ..models.dashboard import Chain
     if not blob:
@@ -53,6 +53,11 @@ def decode_chains(blob):
         try:
             chains.append(Chain.model_validate(item))
         except (ValueError, TypeError):
+            if rejected_expirations is not None:
+                # Reserve the maturity in a research grid even when its quotes
+                # cannot be decoded. An undated fragment cannot be placed safely.
+                expiry = item.get("expiration") if isinstance(item, dict) else None
+                rejected_expirations.append(expiry if isinstance(expiry, str) else "")
             logger.warning("Unreadable option chain slice, repair needed")
     return chains
 
@@ -332,11 +337,13 @@ def _merge_records(db, pairs, only_missing):
             db.add(db_item)
 
 
-def get_latest_valuation_date(db: Session, exclude_mock: bool = True) -> Optional[str]:
+def get_latest_valuation_date(db: Session, exclude_mock: bool = True, *, through: str | None = None) -> Optional[str]:
     """A rejected snapshot must never silently roll the portfolio back a session."""
     q_any = db.query(OptionSkewRecordDB.valuation_date)
     if exclude_mock:
         q_any = q_any.filter(_is_not_mock_filter())
+    if through:
+        q_any = q_any.filter(OptionSkewRecordDB.valuation_date <= through)
     row = q_any.order_by(desc(OptionSkewRecordDB.valuation_date)).first()
     return row[0] if row else None
 

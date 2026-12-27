@@ -23,6 +23,9 @@ HEALTH = "/api/health"
 TICKER = "/api/ticker/{symbol}"
 STRATEGY = TICKER + "/strategy/evaluate"
 BACKTEST = "/api/analytics/backtest"
+EVENT_PREVIEW = "/api/analytics/event-study"
+RESEARCH = "/api/analytics/research/"
+SELECTION = ("as_of_date", "snapshot_id", "mode", "lookback_days", "symbol")
 ROUTES = {
     i.Health: ("/api/analytics/data-health", ()),
     i.Screen: ("/api/dashboard", ("valuation_date",)),
@@ -34,6 +37,15 @@ ROUTES = {
     i.Valuation: ("/api/valuation/dashboard", ("years", "basis", "mode")),
     i.Position: ("/api/positioning/dashboard", ("report_mode", "lookback_days")),
     i.Strategy: (STRATEGY, ("valuation_date", "template_id", "days_elapsed")),
+    i.Comparison: (RESEARCH + "compare", ("a", "b", "mode", "lookback_days", "symbol", "metric_id", "limit")),
+    i.Provenance: (RESEARCH + "provenance", (*SELECTION, "metric_id")),
+    i.Scan: (RESEARCH + "scan", (*SELECTION, "metric", "limit")),
+    i.Explain: (RESEARCH + "explain", SELECTION),
+    i.Similar: (RESEARCH + "similar", (*SELECTION, "metric", "limit")),
+    i.EventStudy: (EVENT_PREVIEW, (
+        "symbol", "start", "end", "event", "basis", "metric", "lookback_days", "occurrence", "cooldown",
+        "benchmark", "horizons", "cost_bps", "slippage_bps", "seed", "source_snapshot",
+    )),
 }
 
 
@@ -55,7 +67,7 @@ def route(request: i.Input):
             keys += ("horizons", "transitions_only")
     params = request.model_dump(include=set(keys), exclude_none=True)
     for k in ("symbols", "horizons"):
-        if k in params:
+        if k in params and template != EVENT_PREVIEW:
             params[k] = ",".join(map(str, params[k]))
     if isinstance(request, i.Snapshot) and request.data_mode == "demo":
         params["force_mock"] = True
@@ -167,6 +179,11 @@ REASONS = CODES | {
 
 def _business_error(status, raw, request):
     detail = raw.get("detail")
+    if isinstance(request, i.Research):
+        if (status == 404 and detail == "snapshot_not_found") or detail == "source_mismatch":
+            raise Fault("SOURCE_MISMATCH")
+        if status == 422:
+            raise Fault("INVALID_INPUT")
     if status == 404:
         if isinstance(request, i.Ticker):
             sym = request.symbol
@@ -283,7 +300,7 @@ class Terminal:
                 require(info["provider_name"] == REAL, "SOURCE_MISMATCH")
             client.cookies.clear()
             path = template.format(symbol=getattr(request, "symbol", None))
-            post = template == STRATEGY
+            post = template in (STRATEGY, EVENT_PREVIEW)
             kwargs = {"json": params} if post else {"params": params}
             async with client.stream("POST" if post else "GET", path, **kwargs) as res:
                 require(res.status_code in (200, 404, 422))

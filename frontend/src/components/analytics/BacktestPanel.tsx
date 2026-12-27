@@ -20,17 +20,19 @@ import { fetchCustomSignalBacktest, fetchRegimeBacktest } from '../../lib/analyt
 import { useTheme } from '../ThemeProvider';
 import { useMarketRefresh } from '../MarketRefreshProvider';
 import { useLanguage } from '../LanguageProvider';
+import { EventStudyPanel } from './EventStudyPanel';
 
 interface BacktestPanelProps {
   availableTickers: string[];
+  studyQuery?: string;
 }
 
-export const BacktestPanel: React.FC<BacktestPanelProps> = ({ availableTickers }) => {
+export const BacktestPanel: React.FC<BacktestPanelProps> = ({ availableTickers, studyQuery }) => {
   const { theme } = useTheme();
   const { isZh, t } = useLanguage();
   const isDark = theme === 'dark';
 
-  const [mode, setMode] = useState<'regime' | 'custom'>('regime');
+  const [mode, setMode] = useState<'regime' | 'custom' | 'events'>(studyQuery ? 'events' : 'regime');
   const [scope, setScope] = useState<string>('ALL');
   const [horizon, setHorizon] = useState<'5d' | '10d' | '20d'>('10d');
   const [cooldownDays, setCooldownDays] = useState<number>(0);
@@ -140,9 +142,9 @@ export const BacktestPanel: React.FC<BacktestPanelProps> = ({ availableTickers }
             <div className="flex flex-wrap items-center gap-2">
               <History className="w-4 h-4 text-emerald-500" />
               <h2 className="text-sm font-bold uppercase tracking-wider text-slate-900 dark:text-white">
-                {t('3×3 象限条件回测与自定义多因子策略实验室', '3×3 Regime Conditional & Custom Multi-Factor Backtester')}
+                {t('历史回测与事件研究', 'Backtests & event studies')}
               </h2>
-              <div className="flex items-center p-0.5 rounded bg-slate-200/80 dark:bg-slate-950 border border-terminal-border text-[11px] ml-1">
+              <div className="flex flex-wrap items-center p-0.5 rounded bg-slate-200/80 dark:bg-slate-950 border border-terminal-border text-[11px] ml-1">
                 <button
                   type="button"
                   onClick={() => setMode('regime')}
@@ -158,17 +160,21 @@ export const BacktestPanel: React.FC<BacktestPanelProps> = ({ availableTickers }
                   <SlidersHorizontal className="w-3 h-3" />
                   {t('自定义多因子回测', 'Custom Signal')}
                 </button>
+                <button type="button" onClick={() => setMode('events')} aria-pressed={mode === 'events'}
+                  className="rounded px-2.5 py-1 text-slate-700 aria-pressed:bg-sky-700 aria-pressed:text-white dark:text-slate-300 dark:aria-pressed:text-white">
+                  {t('事件研究','Event study')}
+                </button>
               </div>
             </div>
-            <p className="text-xs text-slate-500 mt-1">
+            {mode !== 'events' && <p className="text-xs text-slate-500 mt-1">
               {t(
                 'T 日信号在下一交易日 EOD 入场，持有期从入场日起按美股交易日计算。缺价窗口剔除，收益未扣交易成本。',
                 'Signals enter at the next US session EOD. Horizons count sessions after entry. Trade stats exclude incomplete price paths and trading costs.'
               )}
-            </p>
+            </p>}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 text-xs">
+          {mode !== 'events' && <div className="flex flex-wrap items-center gap-2 text-xs">
             <select
               value={scope}
               onChange={(e) => setScope(e.target.value)}
@@ -191,9 +197,10 @@ export const BacktestPanel: React.FC<BacktestPanelProps> = ({ availableTickers }
               <option value="loose_normal">{t('宏观流动性：宽松 / 正常', 'Macro Liq: Loose / Normal')}</option>
               <option value="caution_stress">{t('宏观流动性：偏紧 / 压力', 'Macro Liq: Caution / Stress')}</option>
             </select>
-          </div>
+          </div>}
         </div>
 
+        {mode === 'events' ? <EventStudyPanel query={studyQuery ?? ''} /> : <>
         {failed && <p role="alert" className="text-xs text-rose-500">{t('回测失败，请检查参数后重试。', 'Backtest failed. Check inputs and retry.')}</p>}
         {method && <div className="text-xs text-sky-600 dark:text-sky-400">
           {method === 'cross_sectional_percentile'
@@ -467,6 +474,7 @@ export const BacktestPanel: React.FC<BacktestPanelProps> = ({ availableTickers }
             )}
           </div>
         )}
+        </>}
       </section>
     </div>
   );

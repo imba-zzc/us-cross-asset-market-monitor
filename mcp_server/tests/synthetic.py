@@ -146,3 +146,36 @@ def seed(db):
     upsert_cta_records(
         db, [dict(symbol="ES", asset_class="equities", obs_date=END, close_price=5000, cta_position_pct=0.0)]
     )
+
+
+# Isolated study D. Periodic shocks on artificial tapes, never an account or a vendor download.
+RESEARCH = {"symbol": "AMD", "as_of_date": "2024-12-14", "lookback_days": 180}
+STUDY = {"symbol": "AMD", "event": "credit", "basis": "alert", "start": "2024-07-01",
+         "end": RESEARCH["as_of_date"], "horizons": [5, 20]}
+
+
+def seed_research(db):
+    from app.analytics.market_calendar import previous_us_trading_day, is_us_bond_business_day
+
+    assert db.get_bind().url.database in (None, ":memory:")
+    cur = date.fromisoformat(RESEARCH["as_of_date"])
+    days = []
+    for _ in range(130):
+        cur = previous_us_trading_day(cur)
+        days.append(cur.isoformat())
+    rows, credit = [], []
+    for n, day in enumerate(reversed(days)):
+        shock = n in (39, 69, 99, 129)
+        rows.append(TickerSkewRecord(
+            symbol="AMD", provider="SyntheticOffline", valuation_date=day, underlying_price=100,
+            atm_iv=0.20 if shock else 0.35 + n % 5 / 100, put_25d_iv=0.22 if shock else 0.37 + n % 5 / 100,
+            raw_put_skew_vol_points=0,
+        ))
+        if not is_us_bond_business_day(date.fromisoformat(day)):
+            continue
+        credit.append(CdsDailyObservation(
+            symbol="AMD", entity_name="Synthetic", category="big_tech", trade_date=day,
+            par_spread_bps=110 if shock else 80 + n % 5, confidence="high",
+        ))
+    upsert_records(db, rows)
+    upsert_cds_observations(db, credit)

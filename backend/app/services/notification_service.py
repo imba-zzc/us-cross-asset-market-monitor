@@ -10,6 +10,9 @@ from sqlalchemy.orm import Session
 
 from .. import __version__
 from ..config import settings
+from ..analytics.cds_changes import comparison_label
+from ..analytics.equity_credit import decision_reference
+from .alert_rules import stale_composite
 from .analytics_service import get_cross_asset_divergence
 from .cds_service import cds_service
 from .dashboard_service import get_dashboard_data
@@ -21,6 +24,33 @@ logger = logging.getLogger(__name__)
 
 BRIEF_TITLE_EN = "US Cross-Asset Market Monitor — Daily Brief"
 BRIEF_TITLE_ZH = "美股跨资产每日数据简报"
+
+
+def _credit_moves(entity):
+    labels = []
+    for period in ("5d", "30d"):
+        comparison = entity.cds_changes[period]
+        value = f"{comparison.change_bps:+.2f}bp " if comparison.change_bps is not None else ""
+        labels.append(f"{period.upper()} {value}{comparison_label(comparison)}")
+    return " · ".join(labels)
+
+
+def _divergence_text(row, zh):
+    decision = row["divergence"]
+    direction = {
+        "credit": ("信用相对承压", "Relative credit stress"),
+        "options": ("期权相对承压", "Relative options stress"),
+        "neutral": ("股债标准分差", "Equity–credit Z difference"),
+    }[decision["direction"]][0 if zh else 1]
+    level = ({"critical": "严重", "warning": "预警"}[decision["severity"]] if zh else decision["severity"])
+    return f"{row['option_symbol']}/{row['cds_symbol']} · {direction} · {level} · {decision_reference(decision)}"
+
+
+def _model_text(row):
+    m = row["merton"]
+    return (f"{row['option_symbol']}/{row['cds_symbol']} · {m['method_version']} · {m['sample_end']} · "
+            f"CDS − Merton {m['residual_bps']:+.2f} bp · |Δ| ≥ {row['merton_alert_threshold_bps']:g} bp · "
+            f"t < {m['expires_on']}")
 
 
 def build_daily_eod_brief(db: Session, persist_alert_hits: bool = False) -> Dict[str, Any]:
@@ -36,15 +66,18 @@ def build_daily_eod_brief(db: Session, persist_alert_hits: bool = False) -> Dict
     liq_dash = liquidity_service.get_dashboard(db, lookback_days=365)
     cross = get_cross_asset_divergence(db, lookback_days=120)
     watchlist_syms = get_all_watchlisted_symbols(db)
+    diagnostics = []
     custom_rule_hits = evaluate_alert_rules(
         db,
         dash=dash,
         cds_dash=cds_dash,
         liq_dash=liq_dash,
         persist_history=persist_alert_hits,
+        diagnostics=diagnostics,
     )
 
-    valid_items = [r for r in dash.items if r.status == "valid"]
+    valid_items = [r for r in dash.items if r.status == "valid" and not dash.is_stale
+                   and dash.status_message != "DEMO_MODE"]
 
     extreme_skew = [
         {
@@ -100,17 +133,13 @@ def build_daily_eod_brief(db: Session, persist_alert_hits: bool = False) -> Dict
             "par_spread_bps": e.par_spread_bps,
             "change_5d_bps": e.change_5d_bps,
             "change_30d_bps": e.change_30d_bps,
+            "cds_changes": {k: v.model_dump() for k, v in e.cds_changes.items()},
+            "comparison_summary": _credit_moves(e),
             "is_curve_inverted": e.is_curve_inverted,
             "slope_1s5s_bps": e.slope_1s5s_bps,
         }
         for e in cds_dash.entities
-        if e.category != "benchmark"
-        and not e.is_stale and e.status != "unavailable"
-        and (
-            (e.change_5d_bps is not None and e.change_5d_bps >= settings.ALERT_CDS_WIDENING_BPS)
-            or (e.change_30d_bps is not None and e.change_30d_bps >= 25.0)
-            or e.is_curve_inverted
-        )
+        if e.alert_reasons
     ]
 
     divergences = [
@@ -121,9 +150,15 @@ def build_daily_eod_brief(db: Session, persist_alert_hits: bool = False) -> Dict
             "iv_rank": p["iv_rank"],
             "divergence_z": p["divergence_z"],
             "signal": p["divergence_signal"],
+            "divergence": p["divergence"],
         }
         for p in cross.get("pairs", [])
-        if p.get("divergence_signal") in ("credit_leading_stress", "options_leading_stress")
+        if p["divergence"]["severity"]
+    ]
+    # Supplemental radar evidence does not create another automatic delivery trigger.
+    merton_alerts = [
+        {key: p[key] for key in ("option_symbol", "cds_symbol", "merton", "merton_alert_threshold_bps")}
+        for p in cross["pairs"] if p["merton_alert"]
     ]
 
     # Pillar 3: Macro Liquidity Summary & Threshold Alerts
@@ -136,7 +171,7 @@ def build_daily_eod_brief(db: Session, persist_alert_hits: bool = False) -> Dict
     comp_stress = liq_dash.diagnosis.composite_stress_score
 
     liquidity_alerts: List[Dict[str, Any]] = []
-    if comp_stress is not None and comp_stress >= settings.ALERT_LIQUIDITY_STRESS:
+    if not stale_composite(liq_dash) and comp_stress is not None and comp_stress >= settings.ALERT_LIQUIDITY_STRESS:
         liquidity_alerts.append(
             {
                 "id": "composite_stress",
@@ -146,7 +181,7 @@ def build_daily_eod_brief(db: Session, persist_alert_hits: bool = False) -> Dict
                 "status": liq_dash.diagnosis.regime,
             }
         )
-    if sofr_iorb_c and sofr_iorb_c.latest_value is not None and sofr_iorb_c.latest_value >= settings.ALERT_SOFR_IORB_BPS:
+    if sofr_iorb_c and not sofr_iorb_c.is_stale and sofr_iorb_c.latest_value is not None and sofr_iorb_c.latest_value >= settings.ALERT_SOFR_IORB_BPS:
         liquidity_alerts.append(
             {
                 "id": "sofr_iorb",
@@ -156,7 +191,7 @@ def build_daily_eod_brief(db: Session, persist_alert_hits: bool = False) -> Dict
                 "status": sofr_iorb_c.status,
             }
         )
-    if srf_c and srf_c.latest_value is not None and srf_c.latest_value >= settings.ALERT_SRF_BILLIONS:
+    if srf_c and not srf_c.is_stale and srf_c.latest_value is not None and srf_c.latest_value >= settings.ALERT_SRF_BILLIONS:
         liquidity_alerts.append(
             {
                 "id": "srf_usage",
@@ -167,7 +202,7 @@ def build_daily_eod_brief(db: Session, persist_alert_hits: bool = False) -> Dict
             }
         )
     for c in liq_dash.indicators:
-        if c.status == "stress" and not any(a["id"] == c.id for a in liquidity_alerts):
+        if not c.is_stale and c.status == "stress" and not any(a["id"] == c.id for a in liquidity_alerts):
             liquidity_alerts.append(
                 {
                     "id": c.id,
@@ -219,20 +254,14 @@ def build_daily_eod_brief(db: Session, persist_alert_hits: bool = False) -> Dict
         lines.append(f"Regime Shifts ({len(regime_shifts)}): {top_sh}")
     if cds_alerts:
         top_cds = ", ".join(
-            f"{x['symbol']}({x['par_spread_bps']:.0f}bp, 5D {x['change_5d_bps']:+.0f}bp)"
-            if x["change_5d_bps"] is not None
-            else f"{x['symbol']}({x['par_spread_bps']:.0f}bp)"
+            f"{x['symbol']}({x['par_spread_bps']:.0f}bp, {x['comparison_summary']})"
             for x in cds_alerts[:5]
         )
         lines.append(f"CDS Widening / Curve Alerts ({len(cds_alerts)}): {top_cds}")
     if divergences:
-        top_div = ", ".join(
-            f"{x['option_symbol']}/{x['cds_symbol']}(Z {x['divergence_z']:+.2f}, {x['signal']})"
-            if x["divergence_z"] is not None
-            else f"{x['option_symbol']}({x['signal']})"
-            for x in divergences[:4]
-        )
+        top_div = ", ".join(_divergence_text(x, False) for x in divergences[:4])
         lines.append(f"Equity-Credit Divergences ({len(divergences)}): {top_div}")
+    lines.extend(_model_text(row) for row in merton_alerts[:4])
     if comp_stress is not None:
         lines.append(
             f"Macro Liquidity ({liq_dash.as_of_date or 'N/A'}): Stress {comp_stress:.0f}/100 ({liq_dash.diagnosis.regime_label_en}) | "
@@ -242,7 +271,7 @@ def build_daily_eod_brief(db: Session, persist_alert_hits: bool = False) -> Dict
         top_liq = ", ".join(f"{a['label']}={a['value_display']}" for a in liquidity_alerts[:5])
         lines.append(f"Liquidity Stress Alerts ({len(liquidity_alerts)}): {top_liq}")
     if custom_rule_hits:
-        top_hits = ", ".join(f"{h['rule_name']}[{h['target']}]" for h in custom_rule_hits[:5])
+        top_hits = ", ".join(f"{h['rule_name']}[{h['target']}] {h['metric_summary']}" for h in custom_rule_hits[:5])
         lines.append(f"Custom Alert Rules Triggered ({len(custom_rule_hits)}): {top_hits}")
 
     summary_text = "\n".join(lines)
@@ -267,24 +296,14 @@ def build_daily_eod_brief(db: Session, persist_alert_hits: bool = False) -> Dict
         lines_zh.append(f"象限跃迁 ({len(regime_shifts)}): {top_sh_zh}")
     if cds_alerts:
         top_cds_zh = ", ".join(
-            f"{x['symbol']}({x['par_spread_bps']:.0f}bp, 5日 {x['change_5d_bps']:+.0f}bp)"
-            if x["change_5d_bps"] is not None
-            else f"{x['symbol']}({x['par_spread_bps']:.0f}bp)"
+            f"{x['symbol']}({x['par_spread_bps']:.0f}bp, {x['comparison_summary']})"
             for x in cds_alerts[:5]
         )
         lines_zh.append(f"CDS 走阔 / 曲线倒挂预警 ({len(cds_alerts)}): {top_cds_zh}")
     if divergences:
-        sig_zh_map = {
-            "credit_leading_stress": "信用领先承压",
-            "options_leading_stress": "期权领先承压",
-        }
-        top_div_zh = ", ".join(
-            f"{x['option_symbol']}/{x['cds_symbol']}(Z {x['divergence_z']:+.2f}, {sig_zh_map.get(x['signal'], x['signal'])})"
-            if x["divergence_z"] is not None
-            else f"{x['option_symbol']}({sig_zh_map.get(x['signal'], x['signal'])})"
-            for x in divergences[:4]
-        )
+        top_div_zh = ", ".join(_divergence_text(x, True) for x in divergences[:4])
         lines_zh.append(f"股债背离信号 ({len(divergences)}): {top_div_zh}")
+    lines_zh.extend(_model_text(row) for row in merton_alerts[:4])
     if comp_stress is not None:
         lines_zh.append(
             f"宏观流动性 ({liq_dash.as_of_date or 'N/A'}): 综合压力 {comp_stress:.0f}/100 ({liq_dash.diagnosis.regime_label_zh}) | "
@@ -294,7 +313,7 @@ def build_daily_eod_brief(db: Session, persist_alert_hits: bool = False) -> Dict
         top_liq_zh = ", ".join(f"{a['label_zh']}={a['value_display']}" for a in liquidity_alerts[:5])
         lines_zh.append(f"流动性压力预警 ({len(liquidity_alerts)}): {top_liq_zh}")
     if custom_rule_hits:
-        top_hits_zh = ", ".join(f"{h['rule_name']}[{h['target']}]" for h in custom_rule_hits[:5])
+        top_hits_zh = ", ".join(f"{h['rule_name']}[{h['target']}] {h['metric_summary']}" for h in custom_rule_hits[:5])
         lines_zh.append(f"自定义规则命中 ({len(custom_rule_hits)}): {top_hits_zh}")
 
     from .analytics_service import get_tri_pillar_overview
@@ -322,10 +341,12 @@ def build_daily_eod_brief(db: Session, persist_alert_hits: bool = False) -> Dict
         "top_movers": top_movers,
         "cds_alerts": cds_alerts,
         "divergences": divergences,
+        "merton_alerts": merton_alerts,
         "liquidity_snapshot": liquidity_snapshot,
         "liquidity_alerts": liquidity_alerts,
         "watchlist_alerts": watchlist_alerts[:10],
         "custom_rule_hits": custom_rule_hits[:20],
+        "rule_diagnostics": diagnostics,
         "tri_pillar": {k:v for k,v in tri.items() if k not in {"series","lead_lag"}},
         "summary_text": summary_text,
         "summary_text_zh": summary_text_zh,
@@ -346,6 +367,11 @@ def _detect_webhook_format(url: str, configured_format: str) -> str:
     if "oapi.dingtalk.com" in lower_u:
         return "dingtalk"
     return "generic"
+
+
+def _outbound_brief(brief):
+    # Diagnostics include non-matching targets. Keep them local even if another alert fires.
+    return {key: value for key, value in brief.items() if key != "rule_diagnostics"}
 
 
 def send_webhook_notification(
@@ -371,7 +397,7 @@ def send_webhook_notification(
     elif fmt == "dingtalk":
         payload = {"msgtype": "text", "text": {"content": text}}
     else:
-        payload = {"title": BRIEF_TITLE_EN, "text": text, "brief": brief}
+        payload = {"title": BRIEF_TITLE_EN, "text": text, "brief": _outbound_brief(brief)}
 
     body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
     req = urllib.request.Request(
@@ -455,8 +481,13 @@ def dispatch_post_sync_notifications(db: Session, force: bool = False) -> Dict[s
     brief = build_daily_eod_brief(db, persist_alert_hits=True)
     results: List[Dict[str, Any]] = []
 
+    # An automatic evaluation with only non-hits is silent. Keep independent alerts,
+    # explicitly requested briefs and scheduled briefs without custom rules intact.
+    if not force and brief["rule_diagnostics"] and not any(brief["counts"].values()):
+        return {"brief": brief, "deliveries": []}
+
     if settings.NOTIFICATION_WEBHOOK_URL and (force or settings.NOTIFICATION_ON_AUTO_SYNC):
-        results.append(send_webhook_notification(brief))
+        results.append(send_webhook_notification(_outbound_brief(brief)))
     if settings.NOTIFICATION_DESKTOP_ENABLED and (force or settings.NOTIFICATION_ON_AUTO_SYNC):
         c = brief["counts"]
         short_msg = (
@@ -539,14 +570,13 @@ def build_quant_tearsheet_markdown(db: Session, lang: str = "zh") -> str:
     md.append("## 4. " + ("5Y CDS 走阔与股债背离" if is_zh else "5Y CDS Widening & Equity-Credit Divergence"))
     if brief["cds_alerts"]:
         for x in brief["cds_alerts"]:
-            c5 = f"{x['change_5d_bps']:+.1f}bp" if x.get("change_5d_bps") is not None else "N/A"
             inv = " · **CURVE INVERTED**" if x.get("is_curve_inverted") else ""
-            md.append(f"- **{x['symbol']}**: {x['par_spread_bps']:.1f} bps (5D {c5}){inv}")
+            md.append(f"- **{x['symbol']}**: {x['par_spread_bps']:.1f} bps ({x['comparison_summary']}){inv}")
     if brief["divergences"]:
         for d in brief["divergences"]:
-            dz = f"{d['divergence_z']:+.2f}σ" if d.get("divergence_z") is not None else "N/A"
-            md.append(f"- **{d['option_symbol']} / {d['cds_symbol']}**: Z={dz} ({d['signal']})")
-    if not brief["cds_alerts"] and not brief["divergences"]:
+            md.append("- " + _divergence_text(d, is_zh))
+    md.extend("- " + _model_text(row) for row in brief["merton_alerts"])
+    if not brief["cds_alerts"] and not brief["divergences"] and not brief["merton_alerts"]:
         md.append("_None / 暂无_")
     md.append("")
 
@@ -703,7 +733,7 @@ def generate_grounded_ai_brief(db: Session, lang: str = "zh") -> Dict[str, Any]:
         )
     if brief["cds_alerts"] or brief["divergences"]:
         cds_txt = ", ".join(x["symbol"] for x in brief["cds_alerts"][:4]) or "None"
-        div_txt = ", ".join(f"{x['option_symbol']}/{x['cds_symbol']}(Z={x['divergence_z']})" for x in brief["divergences"][:4]) or "None"
+        div_txt = ", ".join(_divergence_text(x, is_zh) for x in brief["divergences"][:4]) or "None"
         bullet_lines.append(
             f"• 信用与股债背离：CDS 异动 [{cds_txt}]；股债背离 [{div_txt}]。"
             if is_zh
@@ -733,7 +763,9 @@ def generate_grounded_ai_brief(db: Session, lang: str = "zh") -> Dict[str, Any]:
     # Optional OpenAI-compatible grounded call (strictly fed real JSON snapshot)
     system_prompt = (
         "You are an institutional cross-asset quant analyst. Summarize ONLY the provided real EOD market metrics "
-        "(Options ThetaData Free EOD 1-day delayed local BSM IV/Skew, DTCC 5Y CDS, and FRED/NY Fed/OFR Macro Liquidity). "
+        "(Options THETADATA FREE EOD · 1-DAY DELAYED, local BSM IV and Delta, DTCC 5Y CDS and macro liquidity). "
+        "Divergence is Z(CDS) minus Z(25Δ Put IV). Cite the actual triggers. Legacy leading labels describe "
+        "relative pressure only and cannot establish predictive leads. "
         "Follow tri_pillar.regime_clock. Missing, stale and insufficient inputs imply unknown risk. Only risk_on_abundant permits risk-on language. "
         "NEVER invent numbers, tickers, or claims not present in the JSON. Keep output concise, structured in 4 bullet points."
         + (" Respond in Simplified Chinese." if is_zh else " Respond in English.")
@@ -743,7 +775,7 @@ def generate_grounded_ai_brief(db: Session, lang: str = "zh") -> Dict[str, Any]:
         "temperature": 0.2,
         "messages": [
             {"role": "system", "content": system_prompt},
-            {"role": "user", "content": json.dumps(brief, ensure_ascii=False)},
+            {"role": "user", "content": json.dumps(_outbound_brief(brief), ensure_ascii=False)},
         ],
     }
     headers = {"Content-Type": "application/json"}

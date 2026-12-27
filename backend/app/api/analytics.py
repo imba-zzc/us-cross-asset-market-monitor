@@ -7,6 +7,10 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from ..db.database import get_db
+from .charts import router as charts_router
+from .research import router as research_router
+from .event_study import router as event_study_router
+from ..models.metrics import BY_ID, METRICS, Metric
 from ..db.models import EventAnnotationDB
 from ..services.analytics_service import (
     get_cross_asset_divergence,
@@ -19,6 +23,7 @@ from ..services.analytics_service import (
     get_regime_backtest,
     get_tri_pillar_overview,
 )
+from ..services.workspace_service import annotation_rows, list_watchlist_groups
 from ..services.notification_service import (
     BRIEF_TITLE_EN,
     build_daily_eod_brief,
@@ -31,8 +36,23 @@ from ..services.notification_service import (
 )
 
 router = APIRouter(tags=["Quantitative Analytics"])
+router.include_router(event_study_router)
+router.include_router(charts_router)
+router.include_router(research_router)
 
 DATE_PATTERN = r"^\d{4}-\d{2}-\d{2}$"
+
+
+@router.get("/analytics/metrics")
+def metrics() -> list[Metric]:
+    return list(METRICS)
+
+
+@router.get("/analytics/metrics/{metric_id}")
+def metric_definition(metric_id: str) -> Metric:
+    if metric_id not in BY_ID:
+        raise HTTPException(status_code=404, detail="Unknown metric")
+    return BY_ID[metric_id]
 
 
 @router.get("/analytics/cross-asset")
@@ -41,11 +61,17 @@ def cross_asset_divergence(
     symbol: Optional[str] = Query(None, max_length=16),
     as_of_date: Optional[datetime.date] = None,
     db: Session = Depends(get_db),
+    include_watchlists: bool = False,
+    x_uqt_research: str = Header(""),
 ):
-    return get_cross_asset_divergence(
+    result = get_cross_asset_divergence(
         db, lookback_days=lookback_days, focus_symbol=symbol,
         as_of_date=as_of_date.isoformat() if as_of_date else None,
+        scanner=None if x_uqt_research == "1" else "detail",
     )
+    if include_watchlists and x_uqt_research != "1":
+        result["watchlists"] = list_watchlist_groups(db, read_only=True)
+    return result
 
 
 @router.get("/analytics/trajectories")
@@ -227,16 +253,10 @@ def list_annotations(
     include_global: bool = Query(True),
     db: Session = Depends(get_db),
 ):
-    q = db.query(EventAnnotationDB)
-    if scope:
-        norm_scope = scope.strip()
-        upper_scope = norm_scope.upper()
-        lower_scope = norm_scope.lower()
-        target_scopes = {norm_scope, upper_scope, lower_scope}
-        if include_global:
-            target_scopes.add("global")
-        q = q.filter(EventAnnotationDB.scope.in_(list(target_scopes)))
-    rows = q.order_by(EventAnnotationDB.event_date.asc(), EventAnnotationDB.id.asc()).all()
+    scopes = {scope.strip().upper()} if scope else None
+    if scopes and include_global:
+        scopes.add("GLOBAL")
+    rows = annotation_rows(db, scopes)
     return {"items": [_serialize_annotation(r) for r in rows]}
 
 

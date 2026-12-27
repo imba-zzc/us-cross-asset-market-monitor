@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { Server, Cpu, TrendingUp, Activity } from 'lucide-react';
+import { CdsInterval } from './CdsMove';
 import { CdsDashboardSummary, CdsEntityOverview } from '../../types/cds';
 import { useLanguage } from '../LanguageProvider';
 
@@ -144,7 +145,7 @@ export const CdsSummaryBar: React.FC<CdsSummaryBarProps> = ({
           )}
         </div>
         <div className="mt-2 text-[13px] font-mono text-slate-500">
-          {t('滚动 30 日平价利差走阔幅度', 'Rolling 30-day par spread widening')}
+          <CdsInterval change={entities.find(e => e.symbol === summary.widest_mover_symbol)?.cds_changes?.['30d']} />
         </div>
       </div>
 

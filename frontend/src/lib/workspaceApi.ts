@@ -1,4 +1,6 @@
 import {
+  AlertDiagnostic,
+  AlertOptions,
   AlertHistoryItem,
   AlertRule,
   CalendarEventItem,
@@ -11,8 +13,8 @@ import { WatchlistGroup } from '../components/FilterBar';
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL || '';
 
 // --- SQLite Watchlists ---
-export async function fetchWatchlistGroups(): Promise<WatchlistGroup[]> {
-  const res = await fetch(`${BASE_URL}/api/watchlists`, { cache: 'no-store' });
+export async function fetchWatchlistGroups(readOnly = false): Promise<WatchlistGroup[]> {
+  const res = await fetch(`${BASE_URL}/api/watchlists${readOnly ? '?read_only=true' : ''}`, { cache: 'no-store' });
   if (!res.ok) throw new Error(`Failed to fetch watchlists: ${res.status}`);
   const data = await res.json();
   // Let the caller use its offline copy without migrating over corrupt server state.
@@ -34,11 +36,10 @@ export async function saveWatchlistGroupsApi(groups: WatchlistGroup[]): Promise<
 }
 
 // --- Custom Alert Rules & History ---
-export async function fetchAlertRules(): Promise<AlertRule[]> {
+export async function fetchAlertRules(): Promise<{ items: AlertRule[]; options?: AlertOptions }> {
   const res = await fetch(`${BASE_URL}/api/alerts/rules`, { cache: 'no-store' });
   if (!res.ok) throw new Error(`Failed to fetch alert rules: ${res.status}`);
-  const data = await res.json();
-  return data.items || [];
+  return res.json();
 }
 
 export async function createAlertRuleApi(payload: {
@@ -77,7 +78,7 @@ export async function deleteAlertRuleApi(id: number): Promise<void> {
   if (!res.ok) throw new Error(`Failed to delete alert rule: ${res.status}`);
 }
 
-export async function evaluateAlertRulesApi(persist: boolean = true): Promise<{ count: number; hits: AlertHistoryItem[] }> {
+export async function evaluateAlertRulesApi(persist: boolean = true): Promise<{ count: number; hits: AlertHistoryItem[]; diagnostics?: AlertDiagnostic[] }> {
   const res = await fetch(`${BASE_URL}/api/alerts/evaluate?persist=${persist ? 'true' : 'false'}`, {
     method: 'POST',
   });

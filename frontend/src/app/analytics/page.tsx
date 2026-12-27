@@ -9,6 +9,7 @@ import { ANALYTICS_TABS, CROSS_ASSET_VIEWS, DATA_OPS, EXTENDED_TOOLS } from '../
 import { APP_BRAND } from '../../lib/i18n';
 import { useLanguage } from '../../components/LanguageProvider';
 import { CrossAssetPanel } from '../../components/analytics/CrossAssetPanel';
+import { ChartWorkbench } from '../../components/analytics/ChartWorkbench';
 import { BreadthPanel } from '../../components/analytics/BreadthPanel';
 import { PeerComparePanel } from '../../components/analytics/PeerComparePanel';
 import { BacktestPanel } from '../../components/analytics/BacktestPanel';
@@ -92,8 +93,9 @@ export default function AnalyticsWorkstationPage() {
   const requestedTab = params.get('tab');
   const activeTab = ANALYTICS_TABS.find(tab => tab.id === requestedTab)?.id ?? 'tri-pillar';
   const initialSymbol = params.get('symbol')?.trim().toUpperCase() || '';
-  const days = Number(params.get('lookback'));
-  const lookback = days === 90 || days === 365 ? days : 180;
+  const initialMetric = params.get('metric') ?? undefined;
+  const requestedDays = params.get('lookback');
+  const lookback = requestedDays && /^\d+$/.test(requestedDays) && Number(requestedDays) <= 730 ? Number(requestedDays) : 180;
   const [tickers, setTickers] = useState<string[]>([]);
 
   useEffect(() => {
@@ -135,11 +137,13 @@ export default function AnalyticsWorkstationPage() {
         </div>
 
         {activeTab === 'tri-pillar' && <TriPillarPanel />}
-        {activeTab === 'cross-asset' && <CrossAssetPanel key={initialSymbol + lookback} initialSymbol={initialSymbol} initialLookback={lookback} />}
+        {activeTab === 'cross-asset' && <CrossAssetPanel key={`${initialSymbol}:${lookback}:${initialMetric}`} initialMetric={initialMetric} configRevision={revision} initialSymbol={initialSymbol} initialLookback={lookback} />}
+        {activeTab === 'charts' && <ChartWorkbench template={params.get('template')} revision={revision} />}
         {activeTab === 'dispersion' && <DispersionPanel />}
         {activeTab === 'breadth' && <BreadthPanel />}
         {activeTab === 'compare' && <PeerComparePanel availableTickers={tickers} />}
-        {activeTab === 'backtest' && <BacktestPanel availableTickers={tickers} />}
+        {activeTab === 'backtest' && <BacktestPanel key={params.toString()} availableTickers={tickers}
+          studyQuery={params.get('mode') === 'events' ? params.toString() : undefined} />}
         {activeTab === 'portfolio' && <PortfolioRiskPanel availableTickers={tickers} />}
         {activeTab === 'calendar' && <CalendarPanel />}
         {activeTab === 'health' && <DataHealthPanel />}

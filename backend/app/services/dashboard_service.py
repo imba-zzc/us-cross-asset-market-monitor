@@ -19,6 +19,7 @@ from ..analytics.volatility_metrics import (
 )
 from .calendar_service import get_upcoming_earnings_map
 from .option_health import get_option_health
+from ..analytics.cds_changes import cds_changes, exclusion, warmup_start
 from ..config import settings
 from ..db.cds_repository import get_cds_observations, get_latest_cds_date
 from ..db.models import OptionSkewRecordDB
@@ -153,19 +154,18 @@ def _enrich_records_from_history(
                                         row.term_slope_30_90 if valid_term(row) else None,
                                         row.put_volume, row.call_volume, row.status))
 
-    # Batch load recent 45D CDS observations for overlapping issuers
-    cds_by_sym: Dict[str, List[Tuple[str, float]]] = defaultdict(list)
+    # Include enough real history for the oldest still-fresh issuer and both legacy windows.
+    cds_by_sym = defaultdict(list)
+    cds_start = (end_d - datetime.timedelta(days=settings.CDS_STALE_THRESHOLD_DAYS)).isoformat()
     try:
         latest_cds_date = get_latest_cds_date(db)
         if latest_cds_date:
             cds_ref = min(latest_cds_date, target_date)
-            cds_start = (datetime.date.fromisoformat(cds_ref) - datetime.timedelta(days=50)).isoformat()
             cds_obs = get_cds_observations(
-                db, start_date=cds_start, end_date=cds_ref, include_sample_trades=False
+                db, start_date=warmup_start(cds_start), end_date=cds_ref, include_sample_trades=False
             )
             for co in cds_obs:
-                if co.status == "valid" and co.confidence != "low" and co.par_spread_bps is not None:
-                    cds_by_sym[co.symbol].append((co.trade_date, float(co.par_spread_bps)))
+                cds_by_sym[co.symbol].append(co)
     except SQLAlchemyError as e:
         logger.debug("enrich_records_from_history_failed: %s", type(e).__name__)
 
@@ -230,18 +230,14 @@ def _enrich_records_from_history(
         # Cross-asset 5Y CDS overlay
         cds_sym = resolve_cds_symbol_for_option(rec.symbol)
         cds_pts = cds_by_sym.get(cds_sym)
-        if cds_pts and (datetime.date.fromisoformat(target_date) - datetime.date.fromisoformat(cds_pts[-1][0])).days <= settings.CDS_STALE_THRESHOLD_DAYS:
-            rec.cds_symbol = cds_sym
-            last_d_str, last_bps = cds_pts[-1]
-            rec.cds_5y_bps = round(last_bps, 2)
-            last_d = datetime.date.fromisoformat(last_d_str)
-            # 5D delta (5..16 calendar days back)
-            c5 = [v for ds, v in cds_pts[:-1] if 5 <= (last_d - datetime.date.fromisoformat(ds)).days <= 16]
-            if c5:
-                rec.cds_change_5d_bps = round(last_bps - c5[-1], 2)
-            c30 = [v for ds, v in cds_pts[:-1] if 25 <= (last_d - datetime.date.fromisoformat(ds)).days <= 48]
-            if c30:
-                rec.cds_change_30d_bps = round(last_bps - c30[-1], 2)
+        if cds_pts:
+            latest = next((r for r in reversed(cds_pts) if r.trade_date >= cds_start and not exclusion(r)), None)
+            if latest:
+                rec.cds_symbol = cds_sym
+                rec.cds_5y_bps = round(latest.par_spread_bps, 2)
+                rec.cds_changes = cds_changes(cds_pts)
+                rec.cds_change_5d_bps = rec.cds_changes["5d"].change_bps
+                rec.cds_change_30d_bps = rec.cds_changes["30d"].change_bps
 
         # Forward Volatility (30D -> 90D) & Calendar Arbitrage Check
         fwd_res = calculate_forward_volatility(rec.atm_iv, rec.dte, rec.iv_90d, rec.term_dte)

@@ -16,6 +16,8 @@ import {
 import { ANALYTICS_TABS, EXTENDED_TOOLS } from '../lib/analyticsTabs';
 import { fetchPublicConfig } from '../lib/api';
 import { getQuantTearsheetUrl } from '../lib/analyticsApi';
+import { useChartLibrary } from './ChartLibrary';
+import { templateLink } from '../lib/charts';
 import { useLanguage } from './LanguageProvider';
 
 interface CommandItem {
@@ -54,6 +56,7 @@ export function CommandPalette({ onSettings }: { onSettings: () => void }) {
     if (document.documentElement.dataset.uqt === 'macos') setShortcut('⌘K');
   }, []);
   const [open, setOpen] = useState(false);
+  const {items:templates} = useChartLibrary(open);
   const [query, setQuery] = useState('');
   const [tickers, setTickers] = useState<string[]>([]);
   const [activeIdx, setActiveIdx] = useState(0);
@@ -156,6 +159,14 @@ export function CommandPalette({ onSettings }: { onSettings: () => void }) {
         keywords: 'cta positioning leveraged funds cftc cot managed money futures 仓位 杠杆基金 趋势 资金流',
         onSelect: () => go('/positioning'),
       },
+      ...templates.filter(item=>item.params).map((item):CommandItem=>({
+        id: 'chart-'+item.id,
+        title: (item.favorite?'★ ':'')+item.name,
+        subtitle: t('自定义图表模板','Custom chart template')+' · '+item.params!.series.join(' × '),
+        category: 'page',
+        keywords: 'chart template 图表 模板 '+item.params!.series.join(' '),
+        onSelect: ()=>go(templateLink(item)),
+      })),
       ...ANALYTICS_TABS.map((tab): CommandItem => {
         const href = `/analytics?tab=${tab.id}`;
         const extended = EXTENDED_TOOLS.some(tool => tool.id === tab.id);
@@ -223,7 +234,7 @@ export function CommandPalette({ onSettings }: { onSettings: () => void }) {
     });
 
     return items;
-  }, [tickers, isZh, locale, router, t, onSettings]);
+  }, [templates, tickers, isZh, locale, router, t, onSettings]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();

@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import './globals.css';
 import { ThemeProvider } from '../components/ThemeProvider';
@@ -43,9 +44,11 @@ export default function RootLayout({
       <body className="bg-terminal-bg text-slate-900 dark:text-slate-100 min-h-screen antialiased selection:bg-sky-500/25 dark:selection:bg-sky-500/30 selection:text-sky-900 dark:selection:text-sky-200 transition-colors duration-200">
         <ThemeProvider>
           <LanguageProvider>
-            <MarketRefreshProvider>
-              <TerminalNav>{children}</TerminalNav>
-            </MarketRefreshProvider>
+            <Suspense>
+              <MarketRefreshProvider>
+                <TerminalNav>{children}</TerminalNav>
+              </MarketRefreshProvider>
+            </Suspense>
           </LanguageProvider>
         </ThemeProvider>
       </body>

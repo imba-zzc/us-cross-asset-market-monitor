@@ -9,6 +9,7 @@ import {
   fetchPortfolioRisk,
 } from '../../lib/workspaceApi';
 import { useMarketRefresh } from '../MarketRefreshProvider';
+import { CdsMove } from '../cds/CdsMove';
 import { useLanguage } from '../LanguageProvider';
 import { localizeRegimeShort } from '../../lib/i18n';
 
@@ -363,7 +364,7 @@ export const PortfolioRiskPanel: React.FC<PortfolioRiskPanelProps> = ({ availabl
                   <strong>{t('持仓信用利差预警：', 'Holdings CDS Alert:')}</strong>
                   {data.cds_warnings.map((w) => (
                     <span key={w.symbol} className="px-1.5 py-0.5 rounded bg-white/70 dark:bg-black/40">
-                      {w.symbol} ({w.cds_5y_bps.toFixed(0)}bp{w.cds_change_5d_bps != null ? `, 5D ${w.cds_change_5d_bps >= 0 ? '+' : ''}${w.cds_change_5d_bps.toFixed(0)}bp` : ''})
+                      {w.symbol} ({w.cds_5y_bps.toFixed(0)}bp) <CdsMove label="5D" change={w.cds_changes?.['5d']} />
                     </span>
                   ))}
                 </div>

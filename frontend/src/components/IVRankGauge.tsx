@@ -1,3 +1,4 @@
+import { demoNotice } from '../lib/lesson';
 import React, { useState } from 'react';
 import { Star } from 'lucide-react';
 import { TickerSkewRecord } from '../types/dashboard';
@@ -159,6 +160,7 @@ export const IVRankGauge: React.FC<IVRankGaugeProps> = ({
             tooltipBelow ? 'top-full mt-2.5' : 'bottom-full mb-2.5'
           }`}
         >
+          {record.provider?.startsWith('Mock') && <p className="mb-1 text-[11px]">{demoNotice} · {t('本地 BSM 估算 IV / Δ','Local BSM IV / Δ estimates')}</p>}
           <div className="flex justify-between font-bold text-slate-900 dark:text-white border-b border-slate-200 dark:border-slate-700/60 pb-1">
             <span>{record.symbol}</span>
             <span style={{ color: zoneColor }} className="uppercase text-[11px]">

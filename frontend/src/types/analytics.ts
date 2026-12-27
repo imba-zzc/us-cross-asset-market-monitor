@@ -1,4 +1,43 @@
+import type { Divergence, EquityMetric, MertonAudit, MetricDefinition } from './metrics';
+
+export const scanKeys = ['put_25d_iv_pct', 'atm_iv_pct', 'raw_skew_vol', 'spot'] as const;
+export type ScanKey = typeof scanKeys[number];
+export type ScanState = 'credit' | 'equity' | 'both_high' | 'both_low' | 'neutral';
+export interface ScanCell {
+  metric_id: string;
+  method_version: string;
+  count: number;
+  sessions: number;
+  coverage: number | null;
+  last_date: string | null;
+  current_gap: number | null;
+  state: ScanState | null;
+  reason: string | null;
+}
+export interface ScanPoint {
+  price_source?: string | null;
+  date: string;
+  cds_bps: number | null;
+  value: number | null;
+  gap: number | null;
+  count: number | null;
+  correlation: number | null;
+  change_count: number | null;
+  exclusion: string | null;
+  difference_reason: string | null;
+}
+export interface ScanDetail extends ScanCell {
+  points: ScanPoint[];
+  last: (ScanPoint & {cds_z: number | null; pressure_z: number | null}) | null;
+  term_method: string | null;
+  percentile: number | null;
+  percentile_samples: number;
+  exclusions: Record<string, number>;
+}
 export interface CrossAssetPair {
+  mapping?: 'issuer' | 'etf_proxy';
+  sector?: string | null;
+  scan?: Record<ScanKey, ScanCell>;
   option_symbol: string;
   cds_symbol: string;
   entity_name: string;
@@ -7,6 +46,7 @@ export interface CrossAssetPair {
   color: string;
   latest_cds_date?: string | null;
   cds_5y_bps?: number | null;
+  cds_changes?: import('./cds').CdsChanges;
   cds_change_5d_bps?: number | null;
   cds_change_30d_bps?: number | null;
   latest_option_date?: string | null;
@@ -25,6 +65,11 @@ export interface CrossAssetPair {
   aligned_points: number;
   atm_aligned_points: number;
   cds_stale: boolean;
+  paired_samples?: Record<EquityMetric, { count: number; last_date: string | null }>;
+  divergence?: Divergence;
+  merton?: MertonAudit;
+  merton_alert_threshold_bps?: number;
+  merton_alert?: boolean;
   divergence_signal: 'credit_leading_stress' | 'options_leading_stress' | 'aligned' | 'unavailable';
   merton_implied_leverage?: number | null;
   merton_fair_cds_bps?: number | null;
@@ -53,6 +98,17 @@ export interface CrossAssetSeriesPoint {
 }
 
 export interface CrossAssetResponse {
+  scan_config?: {window: number; minimum: number; threshold: number};
+  scan_detail?: {
+    expires_on: string | null;
+    cells: Record<ScanKey, ScanDetail>;
+    option_terms?: Record<string, import('./dashboard').TermMethod>;
+  };
+  watchlists?: {id: string; name: string; symbols: string[] | null}[];
+  evaluated_on?: string;
+  option_cutoff?: string;
+  option_source?: string;
+  metric_definitions?: Record<string, MetricDefinition>;
   as_of_date?: string | null;
   lookback_days: number;
   pairs: CrossAssetPair[];
@@ -375,6 +431,7 @@ export interface TriPillarResponse {
     big_tech_cds_median_bps?: number | null;
     cdx_ig_bps?: number | null;
   };
+  lead_lag_min_pairs?: number;
   lead_lag: {
     liquidity_to_fear_breadth: Array<{ lag_days: number; corr: number | null; samples: number }>;
     liquidity_to_big_tech_cds: Array<{ lag_days: number; corr: number | null; samples: number }>;
@@ -488,6 +545,21 @@ export interface AlertRule {
   created_at?: string | null;
 }
 
+export interface AlertOptions {
+  metrics: Record<AlertRule['scope'], string[]>;
+  symbol: string[];
+  cds: string[];
+  watchlist: { id: string; name: string }[];
+  liquidity: { id: string; zh: string; en: string }[];
+}
+
+export interface AlertDiagnostic {
+  rule_id: number | null;
+  status: 'triggered' | 'not_triggered' | 'no_data' | 'stale' | 'query_failed';
+  reason: string;
+  count: number;
+}
+
 export interface AlertHistoryItem {
   id: number;
   rule_id?: number | null;
@@ -576,7 +648,7 @@ export interface PortfolioRiskResponse {
     implied_30d_var95_pct: number | null;
   };
   regime_exposure: Record<string, { delta_usd: number; abs_exposure_usd: number; symbols: string[] }>;
-  cds_warnings: Array<{ symbol: string; cds_symbol: string; cds_5y_bps: number; cds_change_5d_bps?: number | null }>;
+  cds_warnings: Array<{ symbol: string; cds_symbol: string; cds_5y_bps: number; cds_changes?: import('./cds').CdsChanges; cds_change_5d_bps?: number | null }>;
   tail_hedge?: {
     benchmark: string;
     benchmark_spot: number;

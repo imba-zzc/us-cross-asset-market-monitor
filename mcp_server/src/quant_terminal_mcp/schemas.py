@@ -74,15 +74,17 @@ def result(
     status="ok",
     source="",
     version=None,
+    option_dependent=True,
 ):
     demo = isinstance(request, i.Snapshot) and request.data_mode == "demo"
     cache = isinstance(request, (i.Health, i.Position, i.Valuation))
-    if not isinstance(request, (i.Position, i.Valuation)):
-        source = ("Synthetic · " + DEMO if demo else DELAY) + source
+    if option_dependent and not isinstance(request, (i.Position, i.Valuation)):
+        if DELAY not in source:
+            source = ("Synthetic · " + DEMO if demo else DELAY) + source
         estimates = MODEL
     else:
         estimates = None
-    if not demo:
+    if not demo and not isinstance(request, i.Research):
         warnings = [*warnings, REVISION]
     prov = Provenance(
         data_mode="demo" if demo else "cache" if cache else "observed",

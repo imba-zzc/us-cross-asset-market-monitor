@@ -9,14 +9,11 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 from sqlalchemy.orm import Session
 
-from ..analytics.market_calendar import is_us_bond_business_day, previous_us_bond_business_day
-from ..analytics.cds_pricing import (
-    calculate_forward_hazard_curve,
-    calibrate_merton_leverage,
-    merton_fair_cds_bps,
-)
-from ..analytics.market_calendar import us_eastern_today
-from ..config import settings
+from ..analytics.cds_changes import cds_changes, compare_cds, exclusion, warmup_start
+from ..analytics.cds_pricing import calculate_forward_hazard_curve
+from ..analytics.merton import estimate as merton_estimate
+from ..analytics.market_calendar import previous_us_trading_day, us_eastern_today
+from ..config import CDS_CHANGE_WINDOWS, settings
 from ..db.cds_repository import (
     get_cds_observations,
     get_distinct_cds_dates,
@@ -37,6 +34,7 @@ from ..models.cds import (
     CdsSparkPoint,
 )
 from ..providers.dtcc_cds import DtccCdsProvider
+from .alert_rules import credit_alerts
 from sqlalchemy.exc import SQLAlchemyError
 
 logger = logging.getLogger(__name__)
@@ -268,34 +266,14 @@ class CdsService:
         min_calendar_days: int,
         max_calendar_days: int,
     ) -> Optional[float]:
-        valid = [o for o in obs_list if o.par_spread_bps is not None]
-        if len(valid) < 2:
-            return None
-        latest = valid[-1]
-        if latest.par_spread_bps is None:
-            return None
-        latest_d = datetime.date.fromisoformat(latest.trade_date)
-
+        # Compatibility for callers of the original window-based helper.
         if min_calendar_days <= 1:
-            if not is_us_bond_business_day(latest_d):
-                return None
-            prior = previous_us_bond_business_day(latest_d)
-            prev = next((o for o in reversed(valid[:-1]) if o.trade_date == prior.isoformat()), None)
-            return round(latest.par_spread_bps - prev.par_spread_bps, 2) if prev else None
-
-        target_d = latest_d - datetime.timedelta(days=min_calendar_days)
-        oldest_allowed = latest_d - datetime.timedelta(days=max_calendar_days)
-        candidates = [
-            o
-            for o in valid[:-1]
-            if oldest_allowed <= datetime.date.fromisoformat(o.trade_date) <= target_d
-        ]
-        if not candidates:
-            return None
-        ref = candidates[-1]
-        if ref.par_spread_bps is None:
-            return None
-        return round(latest.par_spread_bps - ref.par_spread_bps, 2)
+            return compare_cds(obs_list, 1).change_bps
+        for windows in CDS_CHANGE_WINDOWS.values():
+            for target, window in windows.items():
+                if window == (min_calendar_days, max_calendar_days):
+                    return compare_cds(obs_list, target).change_bps
+        return None
 
     def _build_entity_overview(
         self,
@@ -305,13 +283,18 @@ class CdsService:
         cdx_ig_bps: Optional[float] = None,
         cdx_hy_bps: Optional[float] = None,
         options_map: Optional[Dict[str, Any]] = None,
+        start_date: Optional[str] = None,
     ) -> CdsEntityOverview:
         opt_sym_cand = resolve_options_symbol_for_cds(ent.symbol)
         opt_rec = options_map.get(opt_sym_cand) if options_map else None
 
-        valid = [o for o in obs_list if o.status == "valid" and o.par_spread_bps is not None]
+        changes = cds_changes(obs_list, start=start_date)
+        valid = [o for o in obs_list if not exclusion(o) and (not start_date or o.trade_date >= start_date)]
+        model = merton_estimate(paired=False, evaluation=us_eastern_today(), start=start_date, end=as_of_date,
+                                rows=valid, option=opt_rec)
         if not valid:
             return CdsEntityOverview(
+                merton=model,
                 symbol=ent.symbol,
                 name=ent.name,
                 category=ent.category,
@@ -324,6 +307,7 @@ class CdsService:
                 options_skew_score=opt_rec.skew_score if opt_rec else None,
                 options_raw_skew_vol=opt_rec.raw_put_skew_vol_points if opt_rec else None,
                 options_atm_iv=opt_rec.atm_iv if opt_rec else None,
+                cds_changes=changes,
                 pricing_method="unavailable",
                 data_source="DTCC_CFTC_SDR" if ent.category == "benchmark" else "DTCC_SEC_SBSDR",
                 status="unavailable",
@@ -402,27 +386,7 @@ class CdsService:
             recovery=latest.recovery_rate or settings.CDS_RECOVERY_RATE,
         )
 
-        # Structural Merton Fair-Value CDS Benchmark (calibrated on issuer's median spread & equity ATM IV)
-        merton_fair: Optional[float] = None
-        merton_resid: Optional[float] = None
-        merton_lev: Optional[float] = None
-        if opt_rec and opt_rec.atm_iv and opt_rec.atm_iv > 0 and spreads and latest.risk_free_rate is not None:
-            med_cds = statistics.median(spreads)
-            # Use 52W mid-range IV if available as reference vol anchor, else current ATM IV
-            ref_iv = (
-                0.5 * (opt_rec.iv_52w_low + opt_rec.iv_52w_high)
-                if (opt_rec.iv_52w_low and opt_rec.iv_52w_high and opt_rec.iv_52w_low > 0)
-                else opt_rec.atm_iv
-            )
-            rf_val = latest.risk_free_rate
-            rec_rate = latest.recovery_rate or settings.CDS_RECOVERY_RATE
-            merton_lev = calibrate_merton_leverage(med_cds, ref_iv, risk_free_rate=rf_val, recovery=rec_rate)
-            if merton_lev is not None:
-                merton_fair = merton_fair_cds_bps(opt_rec.atm_iv, merton_lev, risk_free_rate=rf_val, recovery=rec_rate)
-                if merton_fair is not None and latest.par_spread_bps is not None:
-                    merton_resid = round(latest.par_spread_bps - merton_fair, 2)
-
-        return CdsEntityOverview(
+        overview = CdsEntityOverview(
             symbol=ent.symbol,
             name=ent.name,
             category=ent.category,
@@ -436,9 +400,10 @@ class CdsService:
             implied_pd_5y_pct=latest.implied_pd_5y_pct,
             tenor_label=latest.tenor_label,
             maturity_date=latest.maturity_date,
-            change_1d_bps=self._find_delta(valid, min_calendar_days=1, max_calendar_days=5),
-            change_5d_bps=self._find_delta(valid, min_calendar_days=5, max_calendar_days=16),
-            change_30d_bps=self._find_delta(valid, min_calendar_days=28, max_calendar_days=45),
+            cds_changes=changes,
+            change_1d_bps=changes["1d"].change_bps,
+            change_5d_bps=changes["5d"].change_bps,
+            change_30d_bps=changes["30d"].change_bps,
             period_low_bps=round(min(spreads), 2) if spreads else None,
             period_high_bps=round(max(spreads), 2) if spreads else None,
             spread_1y_bps=sp_1y,
@@ -455,9 +420,10 @@ class CdsService:
             options_raw_skew_vol=opt_rec.raw_put_skew_vol_points if opt_rec else None,
             options_atm_iv=opt_rec.atm_iv if opt_rec else None,
             forward_hazard_curve=fwd_hazard if fwd_hazard.get("points") else None,
-            merton_fair_cds_bps=merton_fair,
-            merton_residual_bps=merton_resid,
-            merton_implied_leverage=merton_lev,
+            merton=model,
+            merton_fair_cds_bps=model.fair_cds_bps,
+            merton_residual_bps=model.residual_bps,
+            merton_implied_leverage=model.calibrated_leverage,
             active_days_count=len(valid),
             total_trades_count=total_trades,
             latest_trade_count=latest.trade_count,
@@ -469,6 +435,8 @@ class CdsService:
             coverage_note=ent.coverage_note,
             sparkline=spark,
         )
+        overview.alert_reasons = credit_alerts(overview)
+        return overview
 
     def get_dashboard(self, db: Session, lookback_days: int = 365) -> CdsDashboardResponse:
         entities = load_cds_entity_configs()
@@ -480,7 +448,7 @@ class CdsService:
             start_date = (end_d - datetime.timedelta(days=lookback_days)).isoformat()
 
         # Defer sample_trades_json on dashboard overview for fast response times
-        observations = get_cds_observations(db, start_date=start_date, include_sample_trades=False)
+        observations = get_cds_observations(db, start_date=warmup_start(start_date), include_sample_trades=False)
 
         by_symbol: Dict[str, List[CdsDailyObservation]] = defaultdict(list)
         by_date: Dict[str, Dict[str, Any]] = {}
@@ -488,24 +456,27 @@ class CdsService:
 
         for obs in observations:
             by_symbol[obs.symbol].append(obs)
-            if obs.status == "valid" and obs.par_spread_bps is not None:
+            if not exclusion(obs) and (not start_date or obs.trade_date >= start_date):
                 total_prints += obs.trade_count
                 row = by_date.setdefault(obs.trade_date, {"date": obs.trade_date})
                 row[obs.symbol] = obs.par_spread_bps
 
         sorted_dates = sorted(by_date.keys())
-        as_of_date = sorted_dates[-1] if sorted_dates else latest_db_date
+        as_of_date = latest_db_date
 
         # Resolve latest CDX.IG & CDX.HY spreads first so every issuer can compute excess basis
-        cdx_ig_valid = [o for o in by_symbol.get("CDX_IG", []) if o.status == "valid" and o.par_spread_bps is not None]
-        cdx_hy_valid = [o for o in by_symbol.get("CDX_HY", []) if o.status == "valid" and o.par_spread_bps is not None]
-        latest_cdx_ig = cdx_ig_valid[-1].par_spread_bps if cdx_ig_valid else None
-        latest_cdx_hy = cdx_hy_valid[-1].par_spread_bps if cdx_hy_valid else None
+        def benchmark(symbol):
+            return next((o.par_spread_bps for o in reversed(by_symbol.get(symbol, []))
+                         if not exclusion(o) and (not start_date or o.trade_date >= start_date)), None)
+
+        latest_cdx_ig = benchmark("CDX_IG")
+        latest_cdx_hy = benchmark("CDX_HY")
 
         # Load latest Options snapshot for lightweight cross-asset linkage (zero extra API calls)
         options_map: Dict[str, Any] = {}
         try:
-            latest_opt_date = get_latest_valuation_date(db, exclude_mock=True)
+            latest_opt_date = get_latest_valuation_date(
+                db, exclude_mock=True, through=previous_us_trading_day(us_eastern_today()).isoformat())
             if latest_opt_date:
                 for rec in get_records_for_date(db, latest_opt_date, exclude_mock=True):
                     if rec.status == "valid":
@@ -518,6 +489,7 @@ class CdsService:
                 ent,
                 by_symbol.get(ent.symbol, []),
                 as_of_date=as_of_date,
+                start_date=start_date,
                 cdx_ig_bps=latest_cdx_ig,
                 cdx_hy_bps=latest_cdx_hy,
                 options_map=options_map,
@@ -555,7 +527,7 @@ class CdsService:
         neocloud_items = [e for e in overviews if e.category == "neocloud"]
         neocloud_active = [e for e in neocloud_items if e.par_spread_bps is not None]
         neocloud_leader = (
-            max(neocloud_active, key=lambda x: x.par_spread_bps or -1.0)
+            max(neocloud_active, key=lambda x: x.par_spread_bps)
             if neocloud_active
             else None
         )
@@ -566,7 +538,7 @@ class CdsService:
             if e.category != "benchmark" and e.change_30d_bps is not None
         ]
         widest_mover = (
-            max(non_bench_movers, key=lambda x: x.change_30d_bps or -99999.0)
+            max(non_bench_movers, key=lambda x: x.change_30d_bps)
             if non_bench_movers
             else None
         )
@@ -601,10 +573,12 @@ class CdsService:
             )
 
         return CdsDashboardResponse(
-            metadata=CdsMetadata(recovery_rate=settings.CDS_RECOVERY_RATE,anchor_max_age_days=settings.CDS_ANCHOR_MAX_AGE_DAYS),
+            metadata=CdsMetadata(
+                recovery_rate=settings.CDS_RECOVERY_RATE, anchor_max_age_days=settings.CDS_ANCHOR_MAX_AGE_DAYS,
+            ),
             as_of_date=as_of_date,
             date_range_start=sorted_dates[0] if sorted_dates else None,
-            date_range_end=as_of_date,
+            date_range_end=sorted_dates[-1] if sorted_dates else None,
             lookback_days=lookback_days,
             summary=summary,
             entities=overviews,
@@ -628,15 +602,17 @@ class CdsService:
             end_d = datetime.date.fromisoformat(latest_db_date)
             start_date = (end_d - datetime.timedelta(days=lookback_days)).isoformat()
 
-        history = get_cds_observations(db, start_date=start_date, symbol=sym_upper, include_sample_trades=True)
+        observations = get_cds_observations(db, start_date=warmup_start(start_date), symbol=sym_upper)
+        history = [o for o in observations if not start_date or o.trade_date >= start_date]
         ig_hist = get_cds_observations(db, start_date=start_date, symbol="CDX_IG", include_sample_trades=False)
         hy_hist = get_cds_observations(db, start_date=start_date, symbol="CDX_HY", include_sample_trades=False)
-        latest_ig = next((o.par_spread_bps for o in reversed(ig_hist) if o.par_spread_bps is not None), None)
-        latest_hy = next((o.par_spread_bps for o in reversed(hy_hist) if o.par_spread_bps is not None), None)
+        latest_ig = next((o.par_spread_bps for o in reversed(ig_hist) if not exclusion(o)), None)
+        latest_hy = next((o.par_spread_bps for o in reversed(hy_hist) if not exclusion(o)), None)
 
         options_map: Dict[str, Any] = {}
         try:
-            latest_opt_date = get_latest_valuation_date(db, exclude_mock=True)
+            latest_opt_date = get_latest_valuation_date(
+                db, exclude_mock=True, through=previous_us_trading_day(us_eastern_today()).isoformat())
             if latest_opt_date:
                 opt_sym = resolve_options_symbol_for_cds(sym_upper)
                 for rec in get_records_for_date(db, latest_opt_date, exclude_mock=True):
@@ -648,7 +624,8 @@ class CdsService:
 
         overview = self._build_entity_overview(
             ent,
-            history,
+            observations,
+            start_date=start_date,
             as_of_date=latest_db_date,
             cdx_ig_bps=latest_ig,
             cdx_hy_bps=latest_hy,

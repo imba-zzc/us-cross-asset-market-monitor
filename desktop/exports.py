@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import http.client
 import re
 from urllib.parse import parse_qsl, urlsplit
@@ -9,6 +10,7 @@ from urllib.parse import parse_qsl, urlsplit
 PAGES = ("/", "/options/", "/cds/", "/liquidity/", "/valuation/", "/positioning/", "/analytics/")
 LIMIT = 32 * 1024 * 1024
 FILTERS = {
+    "/api/analytics/event-study/export": {"id": "[a-f0-9]{32}"},
     "/api/dashboard/export": {"force_mock": "true|false", "valuation_date": r"\d{4}-\d{2}-\d{2}"},
     "/api/cds/export": {"lookback_days": r"\d{1,5}"},
     "/api/liquidity/export": {"lookback_days": r"\d{1,5}"},
@@ -55,6 +57,8 @@ def download(url: str, port: int):
     parts = urlsplit(url)
     params = dict(parse_qsl(parts.query))
     module = parts.path.split("/")[2]
+    if module == "analytics":
+        module = "event-study"
     ext, mime = "csv", "text/csv"
     if module == "reports":
         ext, mime = ("html", "text/html") if params.get("format") == "html" else ("md", "text/markdown")
@@ -72,3 +76,21 @@ def download(url: str, port: int):
         return f"{module}.{ext}", body
     finally:
         conn.close()
+
+
+def chart_export(payload):
+    """Only fixed file types, chosen by the app. The save panel alone selects a path."""
+    if not isinstance(payload, dict) or set(payload) != {"format", "body"}:
+        raise ValueError("Invalid chart file")
+    fmt, encoded = payload["format"], payload["body"]
+    if fmt not in ("csv", "png") or not isinstance(encoded, str) or len(encoded) > 4 * ((LIMIT + 2) // 3):
+        raise ValueError("Invalid chart type or length")
+    body = base64.b64decode(encoded, validate=True)
+    if not body or len(body) > LIMIT:
+        raise ValueError("Empty or oversized chart")
+    if fmt == "png":
+        if not body.startswith(b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR") or not body.endswith(b"IEND\xaeB`\x82"):
+            raise ValueError("Invalid chart image")
+    elif not body.decode("utf-8-sig").startswith(('"研究口径","cross-chart-v1"', '"Method","cross-chart-v1"')):
+        raise ValueError("Invalid chart CSV")
+    return f"cross-chart.{fmt}", body

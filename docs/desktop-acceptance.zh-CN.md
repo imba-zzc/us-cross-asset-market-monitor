@@ -1,5 +1,7 @@
 # 美股跨资产数据看板 v0.1.0 桌面客户端验收报告
 
+本文记录下方历史发行包的验收结果。当前源码新增的跨资产案例另见[中文复核路径和实测范围](first-run.zh-CN.md)。
+
 2026-12-25 · [发布页](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/tag/v0.1.0) · [源码 15f32a7](https://github.com/imba-zzc/us-cross-asset-market-monitor/commit/15f32a7aabbeba0e60ead11e93ddf5137cd3eb15) · [双平台构建记录](https://github.com/imba-zzc/us-cross-asset-market-monitor/actions/runs/51733362028)
 
 Windows x64 便携包和 Apple Silicon 安装镜像均由同一份源码构建。下载后的两个文件通过了 SHA-256 校验，摘要与构建日志及发布页的校验文件一致。

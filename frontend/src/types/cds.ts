@@ -68,6 +68,20 @@ export interface CdsSparkPoint {
   par_spread_bps: number;
 }
 
+export interface CdsComparison {
+  version: string;
+  target_days: number;
+  end_date: string | null;
+  baseline_date: string | null;
+  actual_days: number | null;
+  change_bps: number | null;
+  status: 'exact' | 'within_window' | 'unavailable';
+  reason: string | null;
+  legacy?: Record<string, CdsComparison>;
+}
+
+export type CdsChanges = Partial<Record<'1d' | '5d' | '30d', CdsComparison>>;
+
 export interface CdsEntityOverview {
   symbol: string;
   name: string;
@@ -84,6 +98,8 @@ export interface CdsEntityOverview {
   tenor_label: string;
   maturity_date?: string | null;
 
+  alert_reasons?: ('5d' | '30d' | 'inverted')[];
+  cds_changes?: CdsChanges;
   change_1d_bps?: number | null;
   change_5d_bps?: number | null;
   change_30d_bps?: number | null;
@@ -132,6 +148,7 @@ export interface CdsEntityOverview {
   } | null;
   merton_fair_cds_bps?: number | null;
   merton_residual_bps?: number | null;
+  merton?: import('./metrics').MertonAudit | null;
   merton_implied_leverage?: number | null;
 
   active_days_count: number;

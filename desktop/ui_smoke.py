@@ -29,6 +29,17 @@ def exercise(window, runtime, report, exports, prefs):
 
     page("/")
     wait("command center", "document.querySelectorAll('[data-uqt-pillar]').length === 5")
+    click("[data-uqt-case]")
+    for step in ("home", "scan", "options", "credit", "compare", "gaps"):
+        wait("lesson " + step, f"document.querySelector('[data-uqt-lesson={step}]')"
+             " && document.body.innerText.includes('DEMO DATA · SYNTHETIC INPUTS ONLY')"
+             " && !document.querySelector('a[download]')")
+        if step != "gaps":
+            click("[data-uqt-next]")
+    click("[data-uqt-exit]")
+    page("/")
+    wait("lesson exit", "!location.search && !document.querySelector('[data-uqt-lesson]')"
+         " && document.querySelectorAll('[data-uqt-pillar]').length === 5")
     click('[title="Switch to English"]')
     wait("language", "document.documentElement.lang === 'en'")
     click('[title="Light Mode"]')
@@ -75,7 +86,9 @@ def exercise(window, runtime, report, exports, prefs):
         else:
             require(exports.result == "saved" and path.stat().st_size > 0, "export " + name)
             if name.endswith(".csv"):
-                require(b"NVDA" in path.read_bytes(), "NVDA export")
+                csv = path.read_text(encoding="utf-8-sig")
+                require("NVDA" in csv and "DEMO DATA · SYNTHETIC INPUTS ONLY · 虚构教学数据" in csv,
+                        "labelled NVDA demo export")
         report["checks"]["cancel" if cancel else name] = {"ok": True}
     click('[data-uqt-symbol="NVDA"]')
     wait("drawer", "document.querySelectorAll('[data-uqt-detail=NVDA] [data-uqt-wing]').length === 2")

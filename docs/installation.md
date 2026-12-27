@@ -8,7 +8,7 @@ For the [local read-only MCP adapter](mcp.md), run only FastAPI or use a compati
 
 ## Development setup
 
-Use Python 3.13, Node.js 22 and npm. Start in the repository root. The first install downloads dependencies. No data account is needed to try the options demo.
+Use Python 3.13, Node.js 22 and npm. Start in the repository root. The first install downloads dependencies. Both demos work without market credentials.
 
 | Step | Windows PowerShell | macOS or Linux |
 |---|---|---|
@@ -16,11 +16,19 @@ Use Python 3.13, Node.js 22 and npm. Start in the repository root. The first ins
 | Install backend | `.\.venv\Scripts\python.exe -m pip install -r backend/requirements.lock` | `.venv/bin/python -m pip install -r backend/requirements.lock` |
 | Start backend | `.\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000` | `.venv/bin/python -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000` |
 
-In a second terminal at the repository root, run `cd frontend`, `npm ci` and `npm run dev`. Open [Overview](http://127.0.0.1:3000) and select **Try in-memory options demo**, or open [Options](http://127.0.0.1:3000/options?demo=1) directly. Use **Ctrl+C** in each terminal to stop. The local API has no user authentication. Keep both ports on loopback.
+In a second terminal at the repository root, run `cd frontend`, `npm ci` and `npm run dev`. Open [Overview](http://127.0.0.1:3000). Use **Ctrl+C** in each terminal to stop. The local API has no user authentication. Keep both ports on loopback.
+
+### First visit
+
+- **[Try the cross-asset case](http://127.0.0.1:3000/?demo=case)** opens a fixed, offline lesson in the current source. Follow Scan → Option wings → Credit → Compare → Gaps. Inspect liquidity, valuation and positioning from the comparison. **Exit demo** returns to Overview. The lesson has no export or write actions.
+- **Set up my data** lists each module’s sources, capabilities, history requirements, observation dates and diagnostics using local reads. This check does not test provider connectivity. Start with the defaults. No sync or notification settings change.
+- **[Try in-memory options demo](http://127.0.0.1:3000/options?demo=1)** keeps the original local API workflow. Older release packages may have only this demo.
+
+**DEMO DATA · SYNTHETIC INPUTS ONLY · 虚构教学数据，非市场观测**. See the [Chinese walkthrough and one-minute script](first-run.zh-CN.md). With a static export already in place, run `python -m http.server 3080 --bind 127.0.0.1 --directory frontend/out` from the root and [open the case](http://127.0.0.1:3080/?demo=case). Only a local file server is needed for the case. Overview reports the unavailable API on exit. Use FastAPI for all normal views.
 
 ## Data configuration
 
-Skip this section for the demo. Copy `.env.example` to `.env` in the root without replacing an existing file. Fill in the settings only for the services you intend to use. Restart the backend to apply changes.
+Skip this section for either demo. To connect your own data, copy `.env.example` to `.env` in the root without replacing an existing file. Fill in the settings only for the services you intend to use. Restart the backend to apply changes.
 
 | Goal | Configuration |
 |---|---|
@@ -30,13 +38,13 @@ Skip this section for the demo. Copy `.env.example` to `.env` in the root withou
 | Change scoring | Use **Data & settings**, or set `SKEW_SCORE_METHOD` to `52w_rank` or `cross_sectional_percentile`. |
 | Save personal settings | Local overrides live in `config/*.local.json`. Explicit environment and dotenv values take precedence over saved overrides, followed by checked-in defaults. |
 
-**THETADATA FREE EOD · 1-DAY DELAYED** applies to observed option quotes. IV and Delta are local BSM estimates. External feeds have independent coverage. The demo does not populate CDS, liquidity, valuation, positioning or a historical backtest. Leave missing observations as N/A.
+**THETADATA FREE EOD · 1-DAY DELAYED** applies to observed option quotes. IV and Delta are local BSM estimates. External feeds have independent coverage. Neither demo populates local market history or backtests. Leave missing observations as N/A.
 
 <a id="optional-updates-when-the-terminal-opens"></a>
 
 ## Optional updates when the dashboard opens
 
-When enabled, opening the desktop window or loading any web page shows the SQLite cache while the dashboard checks for updates. Each data source runs independently in the background. The active dashboard reloads after a job finishes. Historical replay stays on the selected date. Switching between pages reuses the same jobs. Manual refresh buttons remain available for retries.
+This setting is off by default. When enabled, opening the regular dashboard shows the SQLite cache while it checks for updates. Direct demo links skip the opening check. Entering a demo leaves existing jobs and independent schedules alone. Each data source runs independently in the background. The active dashboard reloads after a job finishes. Historical replay stays on the selected date. Switching between pages reuses the same jobs. Manual refresh buttons remain available for retries.
 
 - **Options** use **THETADATA FREE EOD · 1-DAY DELAYED**. The check uses the previous US equity session in Eastern time, then confirms the latest published EOD date with the provider if observations are missing. It only requests missing symbols or retries retrieval failures for that date. Existing valid quotes and quality rejections are preserved. A failed date check keeps the cached snapshot. IV and Delta remain local BSM estimates.
 - **CDS** checks the previous US bond business day. Incremental sync uses `AUTO_SYNC_CDS_LOOKBACK_DAYS` (14 by default), expanding for longer gaps up to the configured default history window. The first sync uses `CDS_DEFAULT_LOOKBACK_DAYS`.

@@ -1,8 +1,9 @@
-import { Briefcase, Calendar, Compass, Database, GitCompare, History, Layers, LayoutGrid, Network } from 'lucide-react';
+import { Briefcase, ChartNoAxesCombined, Calendar, Compass, Database, GitCompare, History, Layers, LayoutGrid, Network } from 'lucide-react';
 
 export const CROSS_ASSET_VIEWS = [
   { id: 'tri-pillar', zh: '三支柱联动总览', en: 'Three-pillar overview', icon: Compass, keywords: 'tri pillar macro clock lead lag' },
   { id: 'cross-asset', zh: '股债数据对比：期权 × CDS', en: 'Equity vs. credit · Options × CDS', icon: GitCompare, keywords: 'merton divergence 股债背离' },
+  { id: 'charts', zh: '自定义图表', en: 'Custom charts', icon: ChartNoAxesCombined, keywords: 'chart workbench template correlation lead lag 图表 工作台 模板 相关 领先' },
   { id: 'breadth', zh: '板块热图与广度', en: 'Sector heatmap & breadth', icon: LayoutGrid, keywords: 'sector fear 热力图' },
   { id: 'compare', zh: '同业波动率对比', en: 'Peer volatility', icon: Layers, keywords: 'peer volatility iv' },
   { id: 'dispersion', zh: '相关性与离散度', en: 'Correlation & dispersion', icon: Network, keywords: 'correlation spy qqq smh relative skew' },

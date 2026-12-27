@@ -218,6 +218,7 @@ def get_index_valuation_series_map(
     basis: str = "ex_financials",
     start_date: Optional[str] = None,
     index_ids: Optional[Sequence[str]] = None,
+    end_date: Optional[str] = None,
 ) -> Dict[str, List[IndexValuationPoint]]:
     """Returns date-ascending valuation series keyed by index_id (NDX / SPX / DJI)."""
     q = db.query(IndexValuationSeriesDB).filter(IndexValuationSeriesDB.basis == basis)
@@ -225,6 +226,8 @@ def get_index_valuation_series_map(
         q = q.filter(IndexValuationSeriesDB.index_id.in_([i.upper() for i in index_ids]))
     if start_date:
         q = q.filter(IndexValuationSeriesDB.obs_date >= start_date)
+    if end_date:
+        q = q.filter(IndexValuationSeriesDB.obs_date <= end_date)
     q = q.order_by(IndexValuationSeriesDB.index_id.asc(), IndexValuationSeriesDB.obs_date.asc())
 
     grouped: Dict[str, List[IndexValuationPoint]] = {}

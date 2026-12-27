@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
+from .charts import templates
 from ..db.database import get_db
 from ..services.calendar_service import (
     delete_calendar_event,
@@ -12,6 +13,7 @@ from ..services.calendar_service import (
     earnings_service,
     upsert_calendar_event,
 )
+from ..services.alert_rules import rule_options
 from ..services.workspace_service import (
     compute_portfolio_risk_summary,
     create_alert_rule,
@@ -29,6 +31,8 @@ from ..services.workspace_service import (
 
 router = APIRouter(tags=["Workspace & Portfolio"])
 
+router.include_router(templates)
+
 DATE_PATTERN = r"^\d{4}-\d{2}-\d{2}$"
 
 
@@ -44,8 +48,8 @@ class WatchlistsSaveRequest(BaseModel):
 
 
 @router.get("/watchlists")
-def get_watchlists(db: Session = Depends(get_db)):
-    return {"groups": list_watchlist_groups(db)}
+def get_watchlists(db: Session = Depends(get_db), read_only: bool = False):
+    return {"groups": list_watchlist_groups(db, read_only=read_only)}
 
 
 @router.put("/watchlists")
@@ -75,12 +79,15 @@ class AlertRuleToggleRequest(BaseModel):
 
 @router.get("/alerts/rules")
 def get_alert_rules(db: Session = Depends(get_db)):
-    return {"items": list_alert_rules(db)}
+    return {"items": list_alert_rules(db), "options": rule_options(list_watchlist_groups(db, read_only=True))}
 
 
 @router.post("/alerts/rules")
 def post_alert_rule(req: AlertRuleCreateRequest, db: Session = Depends(get_db)):
-    return create_alert_rule(db, req.model_dump())
+    try:
+        return create_alert_rule(db, req.model_dump())
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @router.put("/alerts/rules/{rule_id}/toggle")
@@ -100,8 +107,9 @@ def remove_alert_rule(rule_id: int, db: Session = Depends(get_db)):
 
 @router.post("/alerts/evaluate")
 def run_alert_evaluation(persist: bool = Query(True), db: Session = Depends(get_db)):
-    hits = evaluate_alert_rules(db, persist_history=persist)
-    return {"count": len(hits), "hits": hits}
+    diagnostics = []
+    hits = evaluate_alert_rules(db, persist_history=persist, diagnostics=diagnostics)
+    return {"count": len(hits), "hits": hits, "diagnostics": diagnostics}
 
 
 @router.get("/alerts/history")

@@ -391,3 +391,13 @@ async def test_legacy_version_and_late_data(history):
         mock(raw), "get_cross_asset_divergence", {"symbol": "MSFT", "as_of_date": "2025-04-21"}
     )
     assert obj.is_error and obj.structured_content["error"]["code"] == "SOURCE_MISMATCH"
+
+
+@pytest.mark.parametrize("section,field", [("divergence", "last_pair_date"), ("merton", "sample_end")])
+async def test_cross_rejects_late_audit_dates(history, section, field):
+    args = {"symbol": "MSFT", "as_of_date": "2025-04-21"}
+    raw = await direct("analytics/cross-asset", **args)
+    row = next(p for p in raw["pairs"] if p["option_symbol"] == "MSFT")
+    row[section][field] = args["as_of_date"]
+    obj = await invoke(mock(raw), "get_cross_asset_divergence", args)
+    assert obj.is_error and obj.structured_content["error"]["code"] == "SOURCE_MISMATCH"

@@ -7,6 +7,7 @@ import pytest
 from sqlalchemy import event
 
 from app.analytics.command_center import assess_five
+from app.analytics.equity_credit import divergence_decision
 from app.analytics.pillars import assess
 from app.analytics.overview_signals import divergence_signals, option_signals, rank_signals
 from app.config import settings
@@ -143,16 +144,23 @@ def test_rank_filters_and_aligned_pairs():
         cds_5y_bps=42,
         divergence_signal="options_leading_stress",
         divergence_z=-3,
-        merton_residual_bps=50,
+        cds_zscore=-1.5, put_iv_zscore=1.5,
+        paired_samples={"put_25d_iv_pct": {"count": 15, "last_date": DAY}},
+        cds_changes={"5d": dict(change_bps=None, baseline_date=None, actual_days=None, end_date=DAY, version="cds-change-v2")},
+        merton_residual_bps=50, merton_alert=True, merton_alert_threshold_bps=25,
+        merton=dict(method_version="merton-paired-v1", metric_id="merton_residual_bps", sample_end=DAY, expires_on="2025-05-08"),
         atm_iv_pct=22,
         put_25d_iv_pct=27,
     )
+    pair["divergence"] = divergence_decision(pair, TODAY, 180)
     rows = list(option_signals([row])) + list(divergence_signals(TODAY, [pair], 180))
     ranked = rank_signals(rows, None, None, 10)
     assert len(ranked) == 5 and ranked == rank_signals(reversed(rows), None, None, 10)
     assert ranked[0]["href"] == "/analytics?tab=cross-asset&symbol=NVDA"
     assert rank_signals(rows, "options", "info", 1)[0]["metric_value"] == 0
-    assert not list(divergence_signals(TODAY, [dict(pair, latest_cds_date="2025-05-02")], 180))
+    mismatch = dict(pair, latest_cds_date="2025-05-02", merton_alert=False)
+    mismatch["divergence"] = divergence_decision(mismatch, TODAY, 180)
+    assert not list(divergence_signals(TODAY, [mismatch], 180))
 
 
 def test_endpoint_uses_real_eod_projection_and_encoded_links(api_client, db_session, monkeypatch):

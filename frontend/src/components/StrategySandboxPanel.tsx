@@ -1,5 +1,6 @@
 'use client';
 
+import { demoNotice } from '../lib/lesson';
 import React, { useEffect, useState } from 'react';
 import {
   ResponsiveContainer,
@@ -275,7 +276,9 @@ export const StrategySandboxPanel: React.FC<StrategySandboxPanelProps> = ({ reco
                        stroke="#64748b" tick={{ fontSize: 10 }} tickFormatter={price} />
                 <YAxis stroke="#64748b" tick={{ fontSize: 10 }} tickFormatter={(v) => `$${v}`} />
                 <Tooltip
-                  labelFormatter={(_, entries) => entries[0]?.payload?.spot == null ? 'N/A' : price(entries[0].payload.spot)}
+                  labelFormatter={(_, entries) => <div className="max-w-52 whitespace-normal">
+                    {isDemo && <div>{demoNotice}</div>}{entries[0]?.payload?.spot == null ? 'N/A' : price(entries[0].payload.spot)}
+                  </div>}
                   formatter={(v: number) => v == null ? 'N/A' : price(v)}
                   contentStyle={{
                     backgroundColor: isDark ? '#091122' : '#fff',
@@ -330,7 +333,7 @@ export const StrategySandboxPanel: React.FC<StrategySandboxPanelProps> = ({ reco
                       return (
                         <td
                           key={cell.spot_shock_pct}
-                          title={`Spot $${cell.spot_price} | IV ${row.iv_shock_vol >= 0 ? '+' : ''}${row.iv_shock_vol}v`}
+                          title={`${isDemo ? demoNotice+" · " : ""}Spot $${cell.spot_price} | IV ${row.iv_shock_vol >= 0 ? '+' : ''}${row.iv_shock_vol}v`}
                           className={`p-1.5 border border-terminal-border text-center ${bg}`}
                         >
                           {pnl >= 0 ? '+' : ''}

@@ -1,6 +1,7 @@
 from __future__ import annotations
 from typing import Any, Dict, List, Optional
-from pydantic import BaseModel, Field
+from datetime import date
+from pydantic import AwareDatetime, BaseModel, Field
 
 
 class LiquidityRawPoint(BaseModel):
@@ -10,6 +11,16 @@ class LiquidityRawPoint(BaseModel):
     value: Optional[float] = None  # Strictly None when unavailable; never 0
     meta: Dict[str, Any] = Field(default_factory=dict)
     source: str = "unknown"
+
+
+class MacroVintage(LiquidityRawPoint):
+    """Independent provenance for versioned inputs. Derived points keep their original contract."""
+    published_at: Optional[AwareDatetime] = None
+    vintage_date: Optional[date] = None
+    vintage_end: Optional[date] = None
+    received_at: Optional[AwareDatetime] = None
+    revision_id: Optional[str] = None
+    method_version: str = "macro-raw-v1"
 
 
 class LiquiditySparkPoint(BaseModel):

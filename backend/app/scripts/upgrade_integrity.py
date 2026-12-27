@@ -25,6 +25,7 @@ def migrate(path, apply=False):
         legacy_quality="unrecoverable_from_aggregates_refetch_source",
         option_rows_without_chain=None,
         missing_term_columns=[],
+        missing_replay_tables=[],
     )
     if path.is_file():
         with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)) as source:
@@ -47,7 +48,10 @@ def migrate(path, apply=False):
                 and all(t + "_v2" in tables for t in LEGACY_TABLES)
             )
             result["schema"] = 2 if current else 1
-            if apply and (not current or result["missing_term_columns"]):
+            result["missing_replay_tables"] = sorted(
+                {"macro_versions_v1", "research_snapshots_v1", "event_reports_v1"} - tables
+            )
+            if apply and (not current or result["missing_term_columns"] or result["missing_replay_tables"]):
                 now = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%f")
                 backup = path.with_name(f"{path.name}.{now}.bak")
                 backup.touch(exist_ok=False)
@@ -64,6 +68,7 @@ def migrate(path, apply=False):
             engine.dispose()
         verified = migrate(path)
         result["schema"] = verified["schema"]
+        result["missing_replay_tables"] = verified["missing_replay_tables"]
         result["missing_term_columns"] = verified["missing_term_columns"]
     return result
 

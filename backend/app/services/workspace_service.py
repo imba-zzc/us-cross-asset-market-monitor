@@ -6,8 +6,10 @@ import math
 import threading
 from collections import defaultdict
 from typing import Any, Dict, List, Optional
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
+from .alert_rules import rule_error, evaluate_rule
 from ..analytics.advanced_vol import calculate_forward_volatility
 from ..analytics.market_calendar import is_us_equity_trading_day, previous_us_trading_day
 from ..analytics.option_selection import (
@@ -23,6 +25,7 @@ from ..analytics.forward import estimate_implied_forward_and_carry
 from ..config import settings
 from ..db.database import SessionLocal
 from ..db.models import (
+    EventAnnotationDB,
     AlertHistoryDB,
     AlertRuleDB,
     OptionSkewRecordDB,
@@ -110,12 +113,13 @@ def save_watchlist_groups(db: Session, groups: List[Dict[str, Any]]) -> List[Dic
 
 
 def get_all_watchlisted_symbols(db: Session, group_id: Optional[str] = None) -> set[str]:
-    groups = list_watchlist_groups(db)
+    groups = list_watchlist_groups(db, read_only=True)
     out: set[str] = set()
     for g in groups:
         if group_id and g["id"] != group_id:
             continue
-        out.update(g["symbols"])
+        if g["symbols"] is not None:
+            out.update(g["symbols"])
     return out
 
 
@@ -146,12 +150,20 @@ def list_alert_rules(db: Session) -> List[Dict[str, Any]]:
 
 
 def create_alert_rule(db: Session, data: Dict[str, Any]) -> Dict[str, Any]:
+    scope = str(data.get("scope", "universe")).strip().lower()
+    target = data.get("target")
+    if target:
+        target = target.strip()
+        if not target:
+            raise ValueError("invalid_target")
+        if scope in ("symbol", "cds"):
+            target = target.upper()
+        elif scope == "liquidity":
+            target = target.lower()
     row = AlertRuleDB(
         name=str(data["name"]).strip()[:120],
-        scope=str(data.get("scope") or "universe").strip().lower(),
-        target=str(data["target"]).strip().upper()
-        if (data.get("target") and str(data.get("scope")).lower() in ("symbol", "cds"))
-        else (str(data["target"]).strip() if data.get("target") else None),
+        scope=scope,
+        target=target or None,
         metric=str(data["metric"]).strip(),
         operator=str(data.get("operator") or ">=").strip(),
         threshold=float(data["threshold"]),
@@ -161,6 +173,9 @@ def create_alert_rule(db: Session, data: Dict[str, Any]) -> Dict[str, Any]:
         severity=str(data.get("severity") or "warning").strip().lower(),
         enabled=1 if data.get("enabled", True) else 0,
     )
+    groups = list_watchlist_groups(db, read_only=True) if scope == "watchlist" else []
+    if error := rule_error(row, groups):
+        raise ValueError(error)
     db.add(row)
     db.commit()
     db.refresh(row)
@@ -210,39 +225,6 @@ def list_alert_history(db: Session, limit: int = 50) -> List[Dict[str, Any]]:
     ]
 
 
-def _compare(val: Optional[float], op: str, threshold: float) -> bool:
-    if val is None or not math.isfinite(val):
-        return False
-    if op == ">=":
-        return val >= threshold
-    if op == ">":
-        return val > threshold
-    if op == "<=":
-        return val <= threshold
-    if op == "<":
-        return val < threshold
-    return False
-
-
-def _extract_option_metric(rec: Any, metric: str) -> Optional[float]:
-    mapping = {
-        "skew_score": rec.skew_score,
-        "iv_rank": rec.iv_rank,
-        "raw_put_skew_vol_points": rec.raw_put_skew_vol_points,
-        "atm_iv_pct": (rec.atm_iv * 100.0) if rec.atm_iv is not None else None,
-        "vrp_vol_points": rec.vrp_vol_points,
-        "term_slope_30_90": rec.term_slope_30_90,
-        "butterfly_25d_vol_points": rec.butterfly_25d_vol_points,
-        "skew_score_chg_1d": rec.skew_score_chg_1d,
-        "iv_rank_chg_1d": rec.iv_rank_chg_1d,
-        "volume_spike_ratio": rec.volume_spike_ratio,
-        "cds_5y_bps": rec.cds_5y_bps,
-        "cds_change_5d_bps": rec.cds_change_5d_bps,
-    }
-    v = mapping.get(metric)
-    return float(v) if v is not None else None
-
-
 def evaluate_alert_rules(
     db: Session,
     dash: Optional[Any] = None,
@@ -250,12 +232,20 @@ def evaluate_alert_rules(
     liq_dash: Optional[Any] = None,
     persist_history: bool = False,
     delivered_channels: Optional[List[str]] = None,
+    diagnostics: Optional[List[Dict[str, Any]]] = None,
 ) -> List[Dict[str, Any]]:
     """
     Evaluates all enabled user-defined AlertRuleDB records across Options, Watchlist, CDS,
     and Macro Liquidity snapshots. Returns structured match objects and optionally logs to AlertHistoryDB.
     """
-    rules = db.query(AlertRuleDB).filter(AlertRuleDB.enabled == 1).all()
+    try:
+        rules = db.query(AlertRuleDB).filter(AlertRuleDB.enabled == 1).order_by(AlertRuleDB.id).all()
+    except SQLAlchemyError as exc:
+        logger.warning("alert_rules_query_failed: %s", type(exc).__name__)
+        if diagnostics is not None:
+            diagnostics.append(dict(rule_id=None, scope=None, target=None, status="query_failed",
+                                    reason="rules_query_failed", count=0))
+        return []
     if not rules:
         return []
 
@@ -263,102 +253,46 @@ def evaluate_alert_rules(
     from .cds_service import cds_service
     from .liquidity_service import liquidity_service
 
-    dash_obj = dash if dash is not None else get_dashboard_data(db, force_mock=False)
-    cds_obj = cds_dash if cds_dash is not None else cds_service.get_dashboard(db, lookback_days=90)
-    liq_obj = liq_dash if liq_dash is not None else liquidity_service.get_dashboard(db, lookback_days=365)
+    loaders = {
+        "options": lambda: get_dashboard_data(db, force_mock=False),
+        "cds": lambda: cds_service.get_dashboard(db, lookback_days=90),
+        "liquidity": lambda: liquidity_service.get_dashboard(db, lookback_days=365),
+        "groups": lambda: list_watchlist_groups(db, read_only=True),
+    }
+    snapshots = {"options": dash, "cds": cds_dash, "liquidity": liq_dash}
+    failed = set()
 
-    valid_opt_items = [r for r in (dash_obj.items or []) if r.status == "valid"]
-    opt_by_sym = {r.symbol.upper(): r for r in valid_opt_items}
-    cds_by_sym = {e.symbol.upper(): e for e in (cds_obj.entities or []) if e.par_spread_bps is not None and not e.is_stale}
-    liq_by_id = {c.id: c for c in (liq_obj.indicators or []) if c.latest_value is not None}
+    def load(key):
+        if key in failed:
+            return None
+        if snapshots.get(key) is None:
+            try:
+                snapshots[key] = loaders[key]()
+            except Exception as exc:
+                # Isolate a failed data source. Never put exception contents into a response or log.
+                logger.warning("alert_query_failed: %s %s", key, type(exc).__name__)
+                failed.add(key)
+                return None
+        return snapshots[key]
 
     hits: List[Dict[str, Any]] = []
     for rule in rules:
-        scope = (rule.scope or "universe").lower()
-        if scope in ("universe", "watchlist", "symbol"):
-            if scope == "symbol" and rule.target:
-                candidates = [opt_by_sym[rule.target.upper()]] if rule.target.upper() in opt_by_sym else []
-            elif scope == "watchlist":
-                wl_syms = get_all_watchlisted_symbols(db, group_id=rule.target or None)
-                candidates = [r for r in valid_opt_items if r.symbol.upper() in wl_syms]
-            else:
-                candidates = valid_opt_items
-
-            for rec in candidates:
-                v1 = _extract_option_metric(rec, rule.metric)
-                if not _compare(v1, rule.operator, rule.threshold):
-                    continue
-                summary = f"{rule.metric}={v1:.2f} ({rule.operator} {rule.threshold:g})"
-                if rule.secondary_metric and rule.secondary_operator and rule.secondary_threshold is not None:
-                    v2 = _extract_option_metric(rec, rule.secondary_metric)
-                    if not _compare(v2, rule.secondary_operator, rule.secondary_threshold):
-                        continue
-                    summary += f" & {rule.secondary_metric}={v2:.2f} ({rule.secondary_operator} {rule.secondary_threshold:g})"
-
-                hits.append(
-                    {
-                        "rule_id": rule.id,
-                        "rule_name": rule.name,
-                        "scope": scope,
-                        "target": rec.symbol,
-                        "valuation_date": dash_obj.valuation_date,
-                        "metric_summary": summary,
-                        "severity": rule.severity,
-                    }
-                )
-
-        elif scope == "cds":
-            cds_cands = (
-                [cds_by_sym[rule.target.upper()]]
-                if (rule.target and rule.target.upper() in cds_by_sym)
-                else [e for e in cds_by_sym.values() if e.category != "benchmark"]
-            )
-            for ent in cds_cands:
-                c_map = {
-                    "cds_5y_bps": ent.par_spread_bps,
-                    "cds_change_5d_bps": ent.change_5d_bps,
-                    "cds_change_30d_bps": ent.change_30d_bps,
-                    "slope_1s5s_bps": ent.slope_1s5s_bps,
-                    "spread_vs_ig_bps": ent.spread_vs_ig_bps,
-                    "merton_residual_bps": ent.merton_residual_bps,
-                }
-                v1 = c_map.get(rule.metric)
-                if not _compare(float(v1) if v1 is not None else None, rule.operator, rule.threshold):
-                    continue
-                summary = f"{rule.metric}={float(v1):.2f} ({rule.operator} {rule.threshold:g})"
-                hits.append(
-                    {
-                        "rule_id": rule.id,
-                        "rule_name": rule.name,
-                        "scope": "cds",
-                        "target": ent.symbol,
-                        "valuation_date": cds_obj.as_of_date,
-                        "metric_summary": summary,
-                        "severity": rule.severity,
-                    }
-                )
-
-        elif scope == "liquidity":
-            target_id = (rule.target or "composite_stress").strip().lower()
-            if target_id == "composite_stress" or rule.metric == "composite_stress":
-                v1 = liq_obj.diagnosis.composite_stress_score
-                label = "composite_stress"
-            else:
-                card = liq_by_id.get(target_id)
-                v1 = card.latest_value if card else None
-                label = target_id
-            if _compare(float(v1) if v1 is not None else None, rule.operator, rule.threshold):
-                hits.append(
-                    {
-                        "rule_id": rule.id,
-                        "rule_name": rule.name,
-                        "scope": "liquidity",
-                        "target": label,
-                        "valuation_date": liq_obj.as_of_date,
-                        "metric_summary": f"{label}={float(v1):.2f} ({rule.operator} {rule.threshold:g})",
-                        "severity": rule.severity,
-                    }
-                )
+        groups = load("groups") if rule.scope == "watchlist" else []
+        source = rule.scope if rule.scope in ("cds", "liquidity") else "options"
+        matches = []
+        if groups is None:
+            status, reason = "query_failed", "watchlist_query_failed"
+        elif error := rule_error(rule, groups):
+            status = "query_failed" if error == "unreadable_watchlist" else "no_data"
+            reason = error
+        elif (snapshot := load(source)) is None:
+            status, reason = "query_failed", f"{source}_query_failed"
+        else:
+            matches, status, reason = evaluate_rule(rule, snapshot, groups)
+            hits.extend(matches)
+        if diagnostics is not None:
+            diagnostics.append(dict(rule_id=rule.id, scope=rule.scope, target=rule.target,
+                                    status=status, reason=reason, count=len(matches)))
 
     if persist_history and hits:
         ch_json = json.dumps(delivered_channels or [])
@@ -498,7 +432,8 @@ def compute_portfolio_risk_summary(db: Session, hedge_benchmark: str = "SPY", st
             if ((rec.cds_change_5d_bps is not None and rec.cds_change_5d_bps >= settings.ALERT_CDS_WIDENING_BPS)
                     or rec.cds_5y_bps >= settings.PORTFOLIO_CDS_STRESS_BPS):
                 cds[sym] = dict(symbol=sym, cds_symbol=rec.cds_symbol or sym, cds_5y_bps=rec.cds_5y_bps,
-                                cds_change_5d_bps=rec.cds_change_5d_bps)
+                                cds_change_5d_bps=rec.cds_change_5d_bps,
+                                cds_changes={k: v.model_dump() for k, v in rec.cds_changes.items()})
         warnings.update(issues)
         raw.append(fields)
         items.append({
@@ -757,3 +692,13 @@ def fetch_multi_tenor_term_structure(
     if not points:
         result["error"] = "No tenors with usable paired EOD quotes"
     return result
+
+
+def annotation_rows(db, scopes=None, start=None, end=None):
+    from sqlalchemy import func
+    q = db.query(EventAnnotationDB)
+    if scopes:
+        q = q.filter(func.upper(EventAnnotationDB.scope).in_(scopes))
+    if start and end:
+        q = q.filter(EventAnnotationDB.event_date.between(start, end))
+    return q.order_by(EventAnnotationDB.event_date.asc(), EventAnnotationDB.id.asc()).all()

@@ -1,16 +1,95 @@
 from __future__ import annotations
 import datetime
+import hashlib
 import json
+import logging
+from itertools import groupby
 from typing import Dict, List, Optional, Sequence
 from sqlalchemy import func
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.orm import Session
 
-from .models import MacroLiquidityRecordDB
-from ..models.liquidity import LiquidityRawPoint
-import logging
+from .models import MacroLiquidityRecordDB, MacroVersionDB
+from ..analytics.market_calendar import US_EASTERN, add_us_business_days
+from ..models.liquidity import LiquidityRawPoint, MacroVintage
 
 logger = logging.getLogger(__name__)
+
+
+def _utc(stamp):
+    return stamp.astimezone(datetime.timezone.utc).isoformat(timespec="microseconds") if stamp else None
+
+
+def append_versions(db: Session, points: Sequence[LiquidityRawPoint]) -> int:
+    """Append every distinct release in the caller's transaction, before last-value deduplication."""
+    now = datetime.datetime.now(datetime.timezone.utc)
+    rows = []
+    for point in points:
+        if not point.series_id or not point.obs_date:
+            continue
+        if not isinstance(point, MacroVintage):
+            point = MacroVintage(**point.model_dump())
+        row = dict(series_id=point.series_id, observation_date=point.obs_date, value=point.value,
+                   source=point.source, method_version=point.method_version,
+                   published_at=_utc(point.published_at),
+                   vintage_date=point.vintage_date.isoformat() if point.vintage_date else None,
+                   vintage_end=point.vintage_end.isoformat() if point.vintage_end else None,
+                   meta_json=json.dumps(point.meta, sort_keys=True, ensure_ascii=False) if point.meta else None)
+        # Re-fetching an unchanged CSV must never create a new vintage or move first receipt.
+        revision = point.revision_id or hashlib.sha256(json.dumps(row, sort_keys=True).encode()).hexdigest()
+        row.update(revision_id=revision, received_at=_utc(point.received_at or now))
+        rows.append(row)
+    saved = 0
+    if db.get_bind().dialect.name == "sqlite":
+        # Executemany stays below the variable limit on older desktop SQLite builds.
+        if rows:
+            saved = db.connection().execute(sqlite_insert(MacroVersionDB).on_conflict_do_nothing(), rows).rowcount
+    else:
+        for row in rows:
+            key = {k: row[k] for k in ("series_id", "observation_date", "source", "method_version", "revision_id")}
+            if not db.query(MacroVersionDB).filter_by(**key).first():
+                db.add(MacroVersionDB(**row))
+                db.flush()
+                saved += 1
+    return saved
+
+
+def known_macro_series(db: Session, cutoff: datetime.datetime):
+    """Public information vintage. Local receipt is evidence for snapshots, never a release time."""
+    if cutoff.tzinfo is None:
+        raise ValueError("timezone_required")
+    local = cutoff.astimezone(US_EASTERN)
+    day = local.date().isoformat()
+    v = MacroVersionDB
+    query = db.query(v).filter(
+        v.observation_date <= day, v.source.notin_(("", "unknown")), v.method_version != "",
+        (v.published_at <= _utc(local)) | ((v.published_at.is_(None)) & (v.vintage_date <= day)),
+    ).order_by(v.series_id, v.observation_date)
+    grouped = {}
+    for (sid, obs), versions in groupby(query.yield_per(1000), lambda row: (row.series_id, row.observation_date)):
+        def effective(row):
+            if row.published_at:
+                return datetime.datetime.fromisoformat(row.published_at)
+            # Day precision cannot establish availability before the close on the vintage day.
+            d = datetime.date.fromisoformat(row.vintage_date)
+            return datetime.datetime.combine(add_us_business_days(d, 1), datetime.time(), US_EASTERN)
+
+        candidates = [(effective(r), r) for r in versions]
+        latest = max(stamp for stamp, _ in candidates)
+        winners = [r for stamp, r in candidates if stamp == latest]
+        if latest > local or len(winners) != 1:
+            continue  # no defensible ordering for simultaneous conflicting revisions
+        row = winners[0]
+        if row.vintage_end and row.vintage_end < day:
+            continue
+        point = MacroVintage(
+            series_id=sid, obs_date=obs, source=row.source, value=row.value,
+            meta=json.loads(row.meta_json or "{}"), revision_id=row.revision_id,
+            published_at=row.published_at, vintage_date=row.vintage_date, vintage_end=row.vintage_end,
+            received_at=row.received_at, method_version=row.method_version,
+        )
+        grouped.setdefault(sid, []).append(point)
+    return grouped
 
 
 def upsert_liquidity_points(db: Session, points: Sequence[LiquidityRawPoint]) -> int:
@@ -20,6 +99,8 @@ def upsert_liquidity_points(db: Session, points: Sequence[LiquidityRawPoint]) ->
     """
     if not points:
         return 0
+
+    append_versions(db, points)
 
     # Deduplicate in memory by (series_id, obs_date) keeping latest item
     dedup: Dict[tuple, LiquidityRawPoint] = {}

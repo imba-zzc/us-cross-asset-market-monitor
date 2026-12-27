@@ -1,6 +1,8 @@
 # Contributing
 
-Use a clean checkout with [the development dependencies](docs/installation.md). The demo can exercise the options radar without a provider account. For offline tests, the suite creates a temporary configuration root and isolated SQLite databases.
+Use a clean checkout with [the development dependencies](docs/installation.md). Try the offline cross-asset case or the original in-memory options radar without a provider account. For offline tests, the suite creates a temporary configuration root and isolated SQLite databases.
+
+New contributors can start with the [walkthrough and small task drafts](docs/first-run.zh-CN.md). For changes affecting the [static lesson](docs/architecture.md#offline-lesson), run `python -m app.scripts.build_teaching_case --check` from `backend`. Keep all screenshots explicitly synthetic.
 
 ## Before opening a pull request
 

@@ -5,10 +5,11 @@ from datetime import date, timedelta
 from sqlalchemy.orm import Session
 
 from ..analytics.advanced_vol import calculate_implied_correlation_and_dispersion
-from ..analytics.command_center import assess_five
+from ..analytics.command_center import assess_five, pillar_trends
+from ..analytics.radar_changes import compare, evaluations, radar_page
+from ..db.radar_repository import append_evaluations, prior_evaluations
 from ..analytics.market_calendar import add_us_business_days
 from ..analytics.overview_signals import (
-    OPTION_SOURCE,
     divergence_signals,
     macro_signals,
     option_signals,
@@ -16,6 +17,7 @@ from ..analytics.overview_signals import (
 )
 from ..analytics.quality import finite_or_none, positive
 from ..config import settings
+from ..models.metrics import METRICS, OPTION_SOURCE
 from ..db.repository import get_records_for_date
 from .analytics_service import get_cross_asset_divergence, get_tri_pillar_overview
 from .calendar_service import list_calendar_events
@@ -136,13 +138,24 @@ def _catalysts(db):
     ]
 
 
-def get_command_center(db: Session, *, lookback_days=180, pillar=None, severity=None, limit=18):
+def _assessment(db: Session, lookback_days):
     # A short output series keeps the full rolling breadth history but avoids building a year of unused charts.
-    tri = get_tri_pillar_overview(db, lookback_days=30)
+    tri = get_tri_pillar_overview(db, lookback_days=settings.OVERVIEW_HISTORY_DAYS)
     today = date.fromisoformat(tri["evaluated_on"])
     valuation = valuation_service.get_dashboard(db, years=5, basis="ex_financials", mode="point_in_time")
     positioning = positioning_service.get_dashboard(db, lookback_days=730, report_mode="futures_only")
     liquidity = liquidity_service.get_dashboard(db)
+    result, records, signals, cross = assemble_overview(
+        db, tri, valuation, positioning, liquidity, lookback_days, scanner="summary")
+    pillars = result["pillars"]
+    pairs = cross["pairs"] if cross else []
+    rules = evaluations(today, signals, records, pillars, liquidity, positioning, pairs)
+    return result, rules, prior_evaluations(db, today.isoformat(), lookback_days)
+
+
+def assemble_overview(db, tri, valuation, positioning, liquidity, lookback_days, *, scanner):
+    """Same normalized inputs, thresholds and signals for current and historical assessments."""
+    today = date.fromisoformat(tri["evaluated_on"])
     result = assess_five(tri, valuation, positioning)
     _module_dates(result["data_freshness"], today, tri, liquidity, positioning)
     pillars = result["pillars"]
@@ -151,15 +164,50 @@ def get_command_center(db: Session, *, lookback_days=180, pillar=None, severity=
     signals = list(macro_signals(today, liquidity, pillars["valuation"], pillars["positioning"], positioning))
     if records and "options" not in result["stale_pillars"]:
         signals.extend(option_signals(records.values()))
-    if pillar in (None, "credit") and tri["as_of_dates"]["options"] and tri["as_of_dates"]["cds"]:
-        cross = get_cross_asset_divergence(db, lookback_days=lookback_days, as_of_date=today.isoformat())
-        signals.extend(divergence_signals(today, cross["pairs"], lookback_days))
+    pairs = []
+    cross = None
+    if tri["as_of_dates"]["options"] and tri["as_of_dates"]["cds"]:
+        cross = get_cross_asset_divergence(db, lookback_days=lookback_days, as_of_date=today.isoformat(),
+                                            scanner=scanner)
+        pairs = cross["pairs"]
+        signals.extend(divergence_signals(today, pairs, lookback_days))
+    pillar_trends(today, pillars, tri["series"], valuation, positioning, records.get("SPY"))
+    result.update(market_pulse=pulse, market_pulse_dates=dates, scan_summary=_scan_summary(pairs))
+    return result, records, signals, cross
+
+
+def _scan_summary(pairs):
+    cells = [dict(symbol=p["option_symbol"], issuer=p["cds_symbol"], mapping=p["mapping"],
+                  metric=metric, state=c["state"], gap=c["current_gap"], date=c["last_date"])
+             for p in pairs for metric, c in p["scan"].items()]
+    groups = {}
+    for key, states in (("divergent", ("equity", "credit")), ("confirmed", ("both_high", "both_low"))):
+        matches = sorted((c for c in cells if c["state"] in states),
+                         key=lambda c: (-abs(c["gap"]), c["symbol"], c["metric"]))
+        groups[key] = dict(count=len(matches), examples=matches[:2])
+    return dict(**groups, total=len(cells), available=sum(c["state"] is not None for c in cells))
+
+
+def save_radar(db, lookback_days):
+    result, current, history = _assessment(db, lookback_days)
+    today = result["evaluated_on"]
+    saved = append_evaluations(db, today, lookback_days, current, history)
+    return dict(evaluated_on=today, lookback_days=lookback_days, saved=saved)
+
+
+def get_command_center(db: Session, *, lookback_days=180, pillar=None, severity=None, limit=18, change=None, offset=0):
+    result, current, history = _assessment(db, lookback_days)
+    changes = compare(current, history, options_expired="options" in result["stale_pillars"])
+    signals = [r for r in changes if r["active"]]
+    page = radar_page(changes, pillar, severity, change, offset, limit)
+    page.update(saved_on=max((rows[0]["evaluated_on"] for rows in history.values()), default=None),
+                eligible=sum(item["eligible"] for item in current.values()))
     return dict(
         **result,
         lookback_days=lookback_days,
         option_source=OPTION_SOURCE,
-        market_pulse=pulse,
-        market_pulse_dates=dates,
+        metric_definitions={m.id: m.model_dump(mode="json") for m in METRICS if "overview" in m.analyses},
+        radar=page,
         signals=rank_signals(signals, pillar, severity, limit),
         portfolio_summary=_portfolio(db),
         upcoming_catalysts=_catalysts(db),

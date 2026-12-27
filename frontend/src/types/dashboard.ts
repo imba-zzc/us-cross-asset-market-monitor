@@ -138,6 +138,7 @@ export interface TickerSkewRecord {
   // Cross-Asset 5Y CDS Linkage
   cds_symbol?: string | null;
   cds_5y_bps?: number | null;
+  cds_changes?: import('./cds').CdsChanges;
   cds_change_5d_bps?: number | null;
   cds_change_30d_bps?: number | null;
 
@@ -213,6 +214,7 @@ export interface DashboardResponse {
 
 export interface HistoricalSkewPoint {
   valuation_date: string;
+  term_method?: TermMethod;
   expiration?: string | null;
   dte?: number | null;
   raw_put_skew_vol_points?: number | null;

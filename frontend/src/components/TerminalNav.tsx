@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, Suspense, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
@@ -12,8 +12,14 @@ import type { PublicConfig } from '../types/dashboard';
 import { useLanguage } from './LanguageProvider';
 import { LanguageToggle } from './LanguageToggle';
 import { ThemeToggle } from './ThemeToggle';
+import { historical, lookup, ReplayLink, researchLink, updateResearch } from '../lib/replay';
+import { isLesson, demoNotice } from '../lib/lesson';
+import { ResearchBar } from './ResearchBar';
+import { ChartDraft, type Draft } from './ChartLibrary';
 import { CommandPalette } from './CommandPalette';
 
+const Lesson = dynamic(() => import('./lesson/Lesson'));
+const ReplayWorkspace = dynamic(() => import('./ReplayWorkspace'));
 const SettingsModal = dynamic(() => import('./SettingsModal').then(m => m.SettingsModal));
 const ConfigRevision = createContext(0);
 export const useConfigRevision = () => useContext(ConfigRevision);
@@ -27,6 +33,13 @@ const pages = [
   ['/positioning', 'positioning', Crosshair],
   ['/analytics', 'quantLab', Layers],
 ] as const;
+
+export function OptionsDemoNotice() {
+  const {t} = useLanguage();
+  return <div className="bg-amber-100 px-3 py-1.5 text-center text-xs font-semibold text-amber-950 dark:bg-amber-950 dark:text-amber-200">
+    {demoNotice} · {t('真实期权口径','Real feed convention')} · THETADATA FREE EOD · 1-DAY DELAYED · {t('IV 和 Delta 为本地 BSM 估算','Local BSM estimates for IV and Delta')}
+  </div>;
+}
 
 function QueryActions({ openSettings }: { openSettings: () => void }) {
   const params = useSearchParams();
@@ -49,37 +62,55 @@ function QueryActions({ openSettings }: { openSettings: () => void }) {
 }
 
 export function TerminalNav({ children }: { children: React.ReactNode }) {
+  // Branch before mounting any history, settings, command or production readers.
+  const params = useSearchParams();
+  if (isLesson(params)) return <Lesson />;
+  return <DashboardNav>{children}</DashboardNav>;
+}
+
+function DashboardNav({ children }: { children: React.ReactNode }) {
   const { t, locale } = useLanguage();
   const path = usePathname().replace(/\/$/, '') || '/';
+  const params = useSearchParams();
+  const history = historical(params);
+  const optionsDemo = !history && path === '/options' && params.get('demo') === '1';
+  const draft = useRef<Draft|null>(null);
+  useEffect(() => {
+    if (path !== '/analytics' || params.get('tab') !== 'charts') draft.current = null;
+  }, [path, params]);
+  const router = useRouter();
+  const navigate = (changes: Record<string,string> | null) => router.push(updateResearch(path, params, changes));
+  const link = (href: string) => researchLink(href, params);
   const [open, setOpen] = useState(false);
   const [failed, setFailed] = useState(false);
   const [revision, setRevision] = useState(0);
   const [config, setConfig] = useState<PublicConfig | null>(null);
   const openSettings = useCallback(() => setOpen(true), []);
   useEffect(() => {
+    if (history) { setOpen(false); return; }
     if (!open) return;
     let active = true;
     setFailed(false);
     fetchPublicConfig().then(c => { if (active) setConfig(c); })
       .catch(() => { if (active) setFailed(true); });
     return () => { active = false; };
-  }, [open]);
+  }, [open, history]);
 
   const report = t('每日汇总', 'Daily brief');
   const settings = t('数据与设置', 'Data & settings');
   const action = 'inline-flex items-center gap-1.5 rounded-md p-2 text-slate-600 dark:text-slate-300 hover:bg-sky-500/10 hover:text-sky-600 dark:hover:text-sky-300';
   return (
     <ConfigRevision.Provider value={revision}>
-      <header className="lg:sticky top-0 z-30 border-b border-terminal-border bg-terminal-surface/95 backdrop-blur">
+      <header className={`${optionsDemo ? 'sticky' : 'lg:sticky'} top-0 z-30 border-b border-terminal-border bg-terminal-surface/95 backdrop-blur`}>
         <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-2 px-3 py-2 xl:px-5 lg:flex-nowrap">
-          <Link href="/" title={APP_BRAND[locale].name} aria-label={APP_BRAND[locale].name} className="flex items-center gap-2 font-mono font-bold tracking-wider text-sky-700 dark:text-cyan-300">
+          <Link href={link("/")} title={APP_BRAND[locale].name} aria-label={APP_BRAND[locale].name} className="flex items-center gap-2 font-mono font-bold tracking-wider text-sky-700 dark:text-cyan-300">
             <ChartNoAxesCombined className="h-7 w-7" />
             <span className="hidden sm:block lg:hidden xl:block">USM</span>
           </Link>
           <nav aria-label={t('看板导航', 'Dashboard navigation')} className="order-last flex w-full flex-wrap items-center gap-0.5 font-mono text-[12px] font-semibold lg:order-none lg:w-auto lg:flex-1 lg:flex-nowrap min-[1360px]:text-[13px] 2xl:text-xs">
             {pages.map(([href, key, Icon]) => (
               <div key={href} className={key === 'options' || key === 'quantLab' ? 'ml-0.5 border-l border-terminal-border pl-1 xl:ml-1 xl:pl-2' : ''}>
-                <Link href={href} aria-current={path === href ? 'page' : undefined}
+                <Link href={link(href)} aria-current={path === href ? 'page' : undefined}
                   className={`flex items-center gap-1.5 whitespace-nowrap rounded-md px-1.5 py-1.5 xl:px-2 xl:py-2 2xl:px-3 ${path === href
                     ? 'bg-sky-100 text-sky-800 ring-1 ring-inset ring-sky-400/40 dark:bg-sky-400/15 dark:text-cyan-300'
                     : 'text-slate-600 hover:bg-sky-500/10 dark:text-slate-300 dark:hover:text-white'}`}>
@@ -90,27 +121,35 @@ export function TerminalNav({ children }: { children: React.ReactNode }) {
             ))}
           </nav>
           <div className="flex items-center gap-1 text-xs font-medium">
-            <a className={action} title={report} aria-label={report} href={getQuantTearsheetUrl('html', locale)} target="_blank" rel="noreferrer">
+            {!history && <><a className={action} title={report} aria-label={report} href={getQuantTearsheetUrl('html', locale)} target="_blank" rel="noreferrer">
               <FileText size={16} /><span className="hidden min-[1360px]:inline">{report}</span>
             </a>
-            <button type="button" className={action} title={settings} aria-label={settings} onClick={openSettings}><Settings2 size={17} /></button>
+            <button type="button" className={action} title={settings} aria-label={settings} onClick={openSettings}><Settings2 size={17} /></button></>}
             <LanguageToggle /><ThemeToggle />
           </div>
         </div>
+        {optionsDemo ? <OptionsDemoNotice/> : <ResearchBar params={params} navigate={navigate} />}
       </header>
-      <Suspense><QueryActions openSettings={openSettings} /></Suspense>
-      {children}
-      <CommandPalette key={revision} onSettings={openSettings} />
-      {open && config && <SettingsModal isOpen config={config} onClose={() => { setOpen(false); setConfig(null); }}
-        onConfigUpdated={next => { setConfig(next); setRevision(n => n + 1); }} />}
-      {open && !config && (
-        <div className="fixed inset-0 z-50 grid place-content-center bg-slate-950/60" role="status">
-          <div className="rounded-lg border border-terminal-border bg-terminal-card p-5 text-sm">
-            {failed ? t('无法加载设置', 'Settings unavailable') : t('正在读取设置…', 'Loading settings…')}
-            <button type="button" className={action} onClick={() => setOpen(false)}>{t('关闭', 'Close')}</button>
+      <ChartDraft.Provider value={draft}>
+      {history ? <ReplayLink.Provider value={link}>
+        <ReplayWorkspace key={[lookup(params),params.get('as_of_date'),params.get('compare')].join('|')}
+          params={params} path={path} navigate={navigate} />
+      </ReplayLink.Provider> : <>
+        <QueryActions openSettings={openSettings} />
+        {children}
+        <CommandPalette key={revision} onSettings={openSettings} />
+        {open && config && <SettingsModal isOpen config={config} onClose={() => { setOpen(false); setConfig(null); }}
+          onConfigUpdated={next => { setConfig(next); setRevision(n => n + 1); }} />}
+        {open && !config && (
+          <div className="fixed inset-0 z-50 grid place-content-center bg-slate-950/60" role="status">
+            <div className="rounded-lg border border-terminal-border bg-terminal-card p-5 text-sm">
+              {failed ? t('无法加载设置', 'Settings unavailable') : t('正在读取设置…', 'Loading settings…')}
+              <button type="button" className={action} onClick={() => setOpen(false)}>{t('关闭', 'Close')}</button>
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </>}
+      </ChartDraft.Provider>
     </ConfigRevision.Provider>
   );
 }

@@ -1,7 +1,9 @@
+import { demoNotice } from '../lib/lesson';
 import React, { useState } from 'react';
 import { Star } from 'lucide-react';
 import { TickerSkewRecord } from '../types/dashboard';
 import { useTheme } from './ThemeProvider';
+import { CdsMove } from './cds/CdsMove';
 import { useLanguage } from './LanguageProvider';
 import { localizeSkewClass } from '../lib/i18n';
 import { RadialGauge } from './RadialGauge';
@@ -199,6 +201,7 @@ export const SkewGauge: React.FC<SkewGaugeProps> = ({
             tooltipBelow ? 'top-full mt-2.5' : 'bottom-full mb-3'
           }`}
         >
+          {record.provider?.startsWith('Mock') && <p className="mb-1 text-[11px]">{demoNotice} · {t('本地 BSM 估算 IV / Δ','Local BSM IV / Δ estimates')}</p>}
           <div className="flex justify-between items-center border-b border-slate-200 dark:border-slate-800 pb-1.5 mb-2">
             <span className="text-sm font-bold text-slate-900 dark:text-white tracking-wider">{record.symbol}</span>
             <span
@@ -287,9 +290,7 @@ export const SkewGauge: React.FC<SkewGaugeProps> = ({
                 <span>5Y CDS ({record.cds_symbol}):</span>
                 <span className="font-bold">
                   {record.cds_5y_bps.toFixed(0)} bp
-                  {record.cds_change_5d_bps != null
-                    ? ` (${record.cds_change_5d_bps >= 0 ? '+' : ''}${record.cds_change_5d_bps.toFixed(0)})`
-                    : ''}
+                  <span className="block text-right"><CdsMove label="5D" change={record.cds_changes?.['5d']} /></span>
                 </span>
               </div>
             )}

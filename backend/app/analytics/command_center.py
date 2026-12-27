@@ -1,13 +1,15 @@
 """Five-pillar clock. Reuse the three assessed pillars without mutating them."""
 
-from datetime import date
+from datetime import date, timedelta
 
 from ..config import settings
+from ..models.metrics import BY_ID
 from ..models.positioning import PositioningDashboardResponse
 from ..models.valuation import ValuationDashboardResponse
+from .market_calendar import is_us_bond_business_day, is_us_equity_trading_day
 from .pillars import summarize
-from .positioning_engine import EQUITY_FUTURES
-from .quality import finite_or_none
+from .positioning_engine import EQUITY_FUTURES, deterministic_percentile_rank
+from .quality import finite_or_none, positive
 
 NAMES = {
     "liquidity": "流动性",
@@ -217,3 +219,42 @@ def assess_five(tri, valuation, positioning):
         regime_clock=clock,
         data_freshness=freshness,
     )
+
+
+def pillar_trends(today, pillars, series, valuation, positioning, spy):
+    """A dated representative series per card, independent of the pillar's composite state."""
+    s = settings
+    start = (today - timedelta(days=s.OVERVIEW_HISTORY_DAYS)).isoformat()
+    term = spy.term_method if spy else None
+    inputs = {
+        "liquidity": ("liquidity_stress", 0, [(r["date"], r["liquidity_stress"]) for r in series]),
+        "options": ("spy_atm_iv_pct", 0, [(r["date"], r["spy_atm_iv_pct"]) for r in series
+                      if term and r["spy_term_method"] == term and positive(r["spy_atm_iv_pct"])]),
+        "credit": ("cdx_ig_bps", 1, [(r["date"], r["cdx_ig_bps"]) for r in series
+                    if is_us_bond_business_day(date.fromisoformat(r["date"]))]),
+        "valuation": ("spx_pe", 0, [(r.date, r.spx) for r in valuation.charts.pe]),
+        "positioning": ("cta_position_pct", 0, [(r.obs_date, r.cta_position_pct)
+                        for r in positioning.cta_default_history.get("US_EQ_COMP", [])
+                        if is_us_equity_trading_day(date.fromisoformat(r.obs_date))]),
+    }
+    for name, (metric, idx, rows) in inputs.items():
+        anchor = pillars[name]["indicators"][idx]
+        day = anchor["date"]
+        sample = {d: v for d, v in rows if day and start <= d <= day <= today.isoformat()
+                  and finite_or_none(v) is not None}
+        points = [dict(date=d, value=sample[d]) for d in sorted(sample)]
+        if anchor["state"] == "stale":
+            reason = "expired"
+        elif day not in sample or pillars[name]["metrics"][metric] is None:
+            reason = "missing_observation"
+        elif len(sample) < s.OVERVIEW_RANK_MIN:
+            reason = "insufficient_history"
+        else:
+            reason = None
+        pct = None if reason else deterministic_percentile_rank(list(sample.values()), sample[day])
+        pillars[name]["trend"] = dict(
+            metric_id=metric, method_version=BY_ID[metric].method_version, rank_method="dated-midrank-v1",
+            term_method=term if name == "options" else None, date=day, start=start, end=today.isoformat(),
+            samples=len(sample), minimum=s.OVERVIEW_RANK_MIN, percentile=pct, reason=reason,
+            points=points[-s.OVERVIEW_TREND_POINTS:],
+        )

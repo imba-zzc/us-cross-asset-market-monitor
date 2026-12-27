@@ -95,7 +95,7 @@ def readonly(db, monkeypatch):
 
     def monitor(conn, cursor, statement, parameters, context, executemany):
         text = statement.lower().strip()
-        if not text.startswith(("select", "pragma")) or any(
+        if (text != "begin" and not text.startswith(("select", "pragma"))) or any(
             s in text for s in ("calendar_events", "annotation", "watchlist", "portfolio", "alert_rules")
         ):
             forbidden.append(text.split()[0])

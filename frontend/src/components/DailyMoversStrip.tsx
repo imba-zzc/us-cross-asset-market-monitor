@@ -3,16 +3,19 @@
 import React, { useMemo, useState } from 'react';
 import { ArrowRight, Flame, TrendingUp, ChevronDown, ChevronUp, ShieldAlert } from 'lucide-react';
 import { TickerSkewRecord } from '../types/dashboard';
+import { CdsMove } from './cds/CdsMove';
 import { useLanguage } from './LanguageProvider';
 import { localizeRegimeShort } from '../lib/i18n';
 
 interface DailyMoversStripProps {
   records: TickerSkewRecord[];
+  cdsThreshold?: number;
   onSelectTicker: (record: TickerSkewRecord) => void;
 }
 
 export const DailyMoversStrip: React.FC<DailyMoversStripProps> = ({
   records,
+  cdsThreshold,
   onSelectTicker,
 }) => {
   const { locale, t } = useLanguage();
@@ -57,13 +60,13 @@ export const DailyMoversStrip: React.FC<DailyMoversStripProps> = ({
             r.status === 'valid' &&
             r.cds_5y_bps != null &&
             r.cds_change_5d_bps != null &&
-            r.cds_change_5d_bps >= 10
+            cdsThreshold != null && r.cds_change_5d_bps >= cdsThreshold
         )
         .sort((a, b) => (b.cds_change_5d_bps ?? 0) - (a.cds_change_5d_bps ?? 0)),
-    [records]
+    [records, cdsThreshold]
   );
 
-  if (shifts.length === 0 && topSkewMovers.length === 0 && topVrp.length === 0) {
+  if (cdsStress.length === 0 && shifts.length === 0 && topSkewMovers.length === 0 && topVrp.length === 0) {
     return null;
   }
 
@@ -205,7 +208,7 @@ export const DailyMoversStrip: React.FC<DailyMoversStripProps> = ({
                 >
                   <strong className="text-rose-700 dark:text-rose-300">{r.symbol}</strong>
                   <span className="text-rose-600 dark:text-rose-400">
-                    CDS +{r.cds_change_5d_bps?.toFixed(0)}bp
+                    <CdsMove label="CDS 5D" change={r.cds_changes?.['5d']} />
                   </span>
                 </button>
               ))}

@@ -1,6 +1,6 @@
 """All externally accepted research parameters. No connection options live here."""
 
-from datetime import date
+from datetime import UTC, date, datetime
 from typing import Annotated, Literal, Self
 
 from pydantic import (
@@ -228,3 +228,130 @@ class Strategy(Snapshot):
     symbol: Symbol
     days_elapsed: int = Field(0, ge=0, le=180)
     template_id: Template = "put_spread"
+
+
+# Wire units are checked against the backend's public catalog in the offline contract suite.
+AXES = {
+    "put_25d_iv_pct": "scan_cds_put_z", "atm_iv_pct": "scan_cds_atm_z",
+    "raw_skew_vol": "scan_cds_skew_z", "spot": "scan_cds_inverse_spot_z",
+}
+UNITS = {
+    "0-100": ("liquidity_stress", "iv_rank"),
+    "USD": ("spot",),
+    "USD billions": ("cftc_net_notional_b",),
+    "USD trillions": ("fed_net_liquidity_t",),
+    "bps": ("cdx_ig_bps", "cdx_hy_bps", "big_tech_cds_median_bps", "cds_5y_bps",
+            "cds_change_1d_bps", "cds_change_5d_bps", "cds_change_30d_bps",
+            "merton_residual_bps", "credit_merton_residual_bps"),
+    "difference of z-scores": (*AXES.values(), "divergence_z"),
+    "index points": ("move_index", "spx_index_price", "ndx_index_price", "dji_index_price"),
+    "multiple": ("spx_pe", "ndx_pe", "dji_pe"),
+    "percent": ("spy_atm_iv_pct", "qqq_atm_iv_pct", "implied_correlation_pct", "cta_position_pct",
+                "high_skew_pct", "high_iv_pct", "spx_pe_percentile", "spx_fcf_yield_pct",
+                "ndx_pe_percentile", "ndx_fcf_yield_pct", "dji_pe_percentile", "dji_fcf_yield_pct",
+                "cftc_percentile_3y", "put_25d_iv_pct", "atm_iv_pct"),
+    "volatility points": ("spy_vrp_vol", "qqq_vrp_vol", "spy_term_slope_30_90", "qqq_term_slope_30_90",
+                          "dispersion_vol_points", "raw_skew_vol"),
+}
+METRIC_UNIT = {key: unit for unit, keys in UNITS.items() for key in keys}
+MetricId = Literal[*METRIC_UNIT]
+Axis = Literal[*AXES]
+SnapshotId = Annotated[str, Field(pattern=r"^[a-f0-9]{32}$")]
+ResearchMode = Literal["strict", "revised"]
+
+
+def _research_day(value):
+    if not date(1900, 1, 1) <= date.fromisoformat(value) <= datetime.now(UTC).date():
+        raise ValueError("Invalid research day")
+    return value
+
+
+ResearchDay = Annotated[Day, AfterValidator(_research_day)]
+
+
+class Research(Input):
+    """Closed read-only research routes."""
+
+
+class Comparison(Research):
+    a: ResearchDay | SnapshotId
+    b: ResearchDay | SnapshotId
+    mode: ResearchMode = "strict"
+    lookback_days: Lookback = 180
+    metric_id: MetricId | None = None
+    symbol: CreditSymbol | None = None
+    limit: int = Field(10, ge=1, le=20)
+
+
+class Selection(Research):
+    as_of_date: ResearchDay | None = None
+    snapshot_id: SnapshotId | None = None
+    mode: ResearchMode | None = None
+    lookback_days: Lookback | None = None
+
+    @model_validator(mode="after")
+    def selection(self):
+        if not (self.as_of_date or self.snapshot_id):
+            raise ValueError("Provide an Eastern date or saved ID")
+        return self
+
+
+class Provenance(Selection):
+    metric_id: MetricId
+    symbol: CreditSymbol | None = None
+
+
+class Scan(Selection):
+    symbol: CreditSymbol | None = None
+    metric: Axis = "put_25d_iv_pct"
+    limit: int = Field(10, ge=1, le=20)
+
+
+class Explain(Selection):
+    symbol: CreditSymbol
+
+
+class Similar(Explain):
+    metric: Axis = "put_25d_iv_pct"
+    limit: int = Field(5, ge=1, le=10)
+
+
+def _event_horizon(value):
+    if type(value) is not int:
+        raise ValueError("Expected integer sessions")
+    return value
+
+
+EventHorizon = Annotated[Literal[5, 10, 20, 60], BeforeValidator(_event_horizon)]
+
+
+class EventStudy(Research):
+    symbol: CreditSymbol
+    start: ResearchDay
+    end: ResearchDay
+    event: Literal["credit", "options", "joint", "inversion"]
+    basis: Literal["scanner", "alert"] = "scanner"
+    metric: Axis = "put_25d_iv_pct"
+    source_snapshot: SnapshotId | None = None
+    lookback_days: Lookback = 180
+    occurrence: Literal["first", "persistent"] = "persistent"
+    cooldown: int = Field(0, ge=0, le=252)
+    benchmark: Symbol = "SPY"
+    horizons: list[EventHorizon] = Field(default_factory=lambda: [5, 10, 20, 60], min_length=1, max_length=4)
+    cost_bps: float = Field(0.0, ge=0, le=1000)
+    slippage_bps: float = Field(0.0, ge=0, le=1000)
+    seed: int | None = Field(None, ge=0, le=4294967295)
+    limit: int = Field(5, ge=1, le=8, description="Newest events displayed. All hits enter the summary.")
+
+    @model_validator(mode="after")
+    def check_study(self):
+        days = (date.fromisoformat(self.end) - date.fromisoformat(self.start)).days
+        if not 0 <= days < 3653 or len(set(self.horizons)) != len(self.horizons):
+            raise ValueError("Invalid range or duplicate horizons")
+        if self.event in ("joint", "inversion") and (self.basis != "scanner" or self.source_snapshot
+                                                     or self.lookback_days != 180
+                                                     or self.metric != "put_25d_iv_pct" or "_" in self.symbol):
+            raise ValueError("Unexpected paired parameter")
+        if self.basis == "alert" and (self.metric != "put_25d_iv_pct" or self.source_snapshot):
+            raise ValueError("Expected a put alert without a scanner reference")
+        return self

@@ -98,6 +98,20 @@ async def test_history(terminal, history):
     pair = (await direct("analytics/cross-asset", symbol="MSFT", as_of_date=EVALUATION))["focus_pair"]
     assert pair["latest_option_date"] == END and pair["latest_cds_date"] == EVALUATION
     assert pair["aligned_points"] == pair["atm_aligned_points"] == 34
+    assert cross["units"]["divergence_z"] == "difference of z-scores"
+    assert cross["units"]["raw_skew_vol"] == "volatility points"
+    assert cross["units"]["merton_residual_bps"] == "bps"
+    assert cross["provenance"]["method_version"] == "cds-put-z-diff-v1"
+    assert cross["provenance"]["dates"]["put_25d_iv_pct.MSFT"] == END
+    assert cross["provenance"]["dates"]["merton.MSFT"] == END
+    projected = cross["data"]["pairs"][0]
+    assert projected["merton"]["option_date"] == projected["merton"]["sample_end"] == END
+    assert projected["divergence"]["reason"] == "date_mismatch"
+    assert projected["divergence"]["severity"] is None and not projected["merton_alert"]
+    assert projected["divergence"]["evidence"]["divergence_z"] == 0
+    audit = projected["cds_changes"]["5d"]
+    assert audit["version"] == "cds-change-v2" and audit["end_date"] == EVALUATION
+    assert audit["baseline_date"] and audit["actual_days"] >= 5
     assert all(pair[k] == v for k, v in cross["data"]["pairs"][0].items())
     absent = await call(terminal, "get_cross_asset_divergence", symbol="XYZ")
     assert absent["status"] == "no_data" and "MSFT" not in json.dumps(absent)
@@ -368,3 +382,23 @@ def test_contract_universe():
     from quant_terminal_mcp.inputs import Contract
 
     assert set(get_args(Contract)) == {spec.symbol for spec in POSITIONING_CONTRACTS}
+
+
+@pytest.mark.anyio
+async def test_cross_projects_overridden_decisions_without_reclassification(terminal, history, monkeypatch):
+    from app.config import settings
+
+    # Saturday evaluation uses exactly the same Friday cutoffs on the synthetic tapes.
+    evaluation, end = "2025-05-17", "2025-05-16"
+    monkeypatch.setattr(settings, "DIVERGENCE_CLASS_Z", 1.8)
+    monkeypatch.setattr(settings, "ALERT_DIVERGENCE_Z", 3.5)
+    monkeypatch.setattr(settings, "ALERT_CDS_WIDENING_BPS", 1)
+    monkeypatch.setattr(settings, "DIVERGENCE_IV_RANK_BELOW", 100)
+    monkeypatch.setattr(settings, "iv_ranges", {"MSFT": {"low": .2, "high": 1.}})
+    monkeypatch.setattr(settings, "MIN_HISTORY_FOR_ROLLING_52W", 60)
+    result = await call(terminal, "get_cross_asset_divergence", symbol="MSFT", as_of_date=evaluation)
+    d = result["data"]["pairs"][0]["divergence"]
+    assert d["thresholds"]["class_abs_z"] == 1.8 and d["thresholds"]["critical_abs_z"] == 3.5
+    assert d["severity"] == "warning" and d["direction"] == "credit"
+    assert d["last_pair_date"] == end and d["expires_on"] > evaluation
+    assert d["triggers"] == ["cds_5d_and_iv_rank"] and d["evidence"]["divergence_z"] == 0
