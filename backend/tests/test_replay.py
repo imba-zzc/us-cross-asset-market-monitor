@@ -136,7 +136,9 @@ def test_same_day_versions_delayed_release_duplicate_and_latest(api_client, db_s
     key = "liquidity//move_index"
     assert get(api_client, PRIOR)["readings"][key]["value"] is None
     assert get(api_client)["readings"][key]["value"] == 0
-    assert get(api_client, mode="revised")["readings"][key]["value"] == 5
+    # An actual publication takes priority over the last-write cache in both views.
+    assert get(api_client, mode="revised")["readings"][key]["value"] == 0
+    assert get(api_client, "2025-04-03", "revised")["readings"][key]["value"] == 5
     assert get(api_client, "2025-04-03")["readings"][key]["value"] == 5
     audit = get(api_client)["readings"]["liquidity/yahoo_move/input"]
     assert (
@@ -322,7 +324,8 @@ def test_freeze_survives_backfills_new_members_future_and_method_drift(
     assert frozen(a) == old_a and frozen(strict) == old_strict and before == compare(b)
     assert get(api_client)["readings"]["liquidity//move_index"]["value"] == 1
     revised = get(api_client, mode="revised")
-    assert revised["readings"]["liquidity//move_index"]["value"] == 5
+    assert revised["readings"]["liquidity//move_index"]["value"] == 1
+    assert get_liquidity_series_map(db)["yahoo_move"][0].value == 5
     assert revised["readings"]["valuation//spx_pe"]["value"] == 14
     assert (
         compare(save(api_client, revised))["valuation//spx_pe"]["reason"]
@@ -405,13 +408,90 @@ def test_checked_clock_before_close_and_unordered_versions(
     assert get(api_client)["readings"]["liquidity//move_index"]["value"] is None
     assert (
         get(api_client, mode="revised")["readings"]["liquidity//move_index"]["value"]
-        == 2
+        is None
     )
     assert api_client.get(URL, params={"as_of_date": "2025-04-03"}).status_code == 422
     assert (
         api_client.get(URL, params={"as_of_date": DAY, "mode": "unknown"}).status_code
         == 422
     )
+
+
+def test_estimated_releases_and_future_version_do_not_leak(api_client, db_session):
+    rows = [
+        LiquidityRawPoint(series_id=sid, obs_date=obs, value=value, source="fixture")
+        for sid, obs, value in [
+            ("fred_sofr", PRIOR, 0), ("fred_sofr", DAY, 3),
+            ("fred_walcl", DAY, 4), ("fred_nfci", "2025-04-04", 1),
+        ]
+    ]
+    rows.append(macro(9, "2025-04-03T20:00:01Z"))
+    upsert_liquidity_points(db_session, rows)
+    day = get(api_client, mode="revised")
+    readings = day["readings"]
+    assert readings["liquidity/fred_sofr/input"]["value"] == 0
+    assert readings["liquidity/fred_sofr/input"]["estimated_release"].startswith(DAY + "T08:00")
+    assert "liquidity/fred_walcl/input" not in readings
+    assert "liquidity/yahoo_move/input" not in readings
+    assert "liquidity/fred_sofr/input" not in get(api_client)["readings"]
+    thu = get(api_client, "2025-04-03", "revised")["readings"]
+    assert "liquidity/fred_walcl/input" not in thu  # H.4.1 after market close
+    assert thu["liquidity/fred_sofr/input"]["value"] == 3
+    fri = get(api_client, "2025-04-04", "revised")["readings"]
+    assert fri["liquidity/fred_walcl/input"]["value"] == 4
+    assert "liquidity/fred_nfci/input" not in fri
+    wed = get(api_client, "2025-04-09", "revised")["readings"]
+    assert wed["liquidity/fred_nfci/input"]["value"] == 1
+
+
+def test_eod_capture_is_bounded_and_idempotent(api_client, db_session):
+    from app.services.replay_service import capture_eod
+
+    clock = ResearchClock.at(date.fromisoformat(DAY))
+    upsert_records(db_session, [option(PRIOR), option(DAY, 0.8)])
+    assert capture_eod(db_session, clock, DAY) is None
+    first = capture_eod(db_session, clock, PRIOR)
+    assert capture_eod(db_session, clock, PRIOR) is None
+    frozen = api_client.get(URL + "/snapshots/" + first["id"]).json()
+    assert set(frozen["panels"]) == {"options", "liquidity", "credit", "valuation", "positioning"}
+    assert frozen["panels"]["options"]["items"][0]["atm_iv"] == 0.2
+    assert frozen["panels"]["options"]["valuation_date"] == PRIOR
+    assert "panels" not in get(api_client)
+    upsert_records(db_session, [option(PRIOR, 0.4)])
+    assert capture_eod(db_session, clock, PRIOR)["id"] != first["id"]
+    assert api_client.get(URL + "/snapshots/" + first["id"]).json() == frozen
+
+
+def test_refresh_auto_capture_and_failure_isolation(db_session, monkeypatch):
+    from types import SimpleNamespace
+    from app.analytics import market_calendar
+    from app.db.models import ResearchSnapshotDB
+    from app.db.repository import get_records_for_date
+    from app.models.market_data import InterestRateObservation
+    from app.services import replay_service
+    from app.services.refresh_service import RefreshService
+
+    service = RefreshService()
+    provider = SimpleNamespace(
+        get_provider_metadata=lambda: SimpleNamespace(name="SyntheticOffline"),
+        get_risk_free_rate=lambda d: InterestRateObservation(valuation_date=d, rate=None, source="MISSING_RATE"),
+    )
+    monkeypatch.setattr(settings, "AUTO_EOD_SNAPSHOT", True)
+    monkeypatch.setattr(market_calendar, "us_eastern_today", lambda: date.fromisoformat(DAY))
+    monkeypatch.setattr(service, "process_symbol", lambda p, s, d, r: option(d, symbol=s))
+    service.run_refresh_sync(db_session, provider, PRIOR)
+    assert db_session.query(ResearchSnapshotDB).count() == 1
+
+    def failed(*args):
+        raise RuntimeError("fixture")
+
+    monkeypatch.setattr(replay_service, "capture_eod", failed)
+    monkeypatch.setattr(service, "process_symbol", lambda p, s, d, r: option(d, 0.4, symbol=s))
+    service.run_refresh_sync(db_session, provider, PRIOR)
+    assert service.progress.status == "completed"
+    assert "eod_snapshot_failed" in service.progress.warnings
+    assert db_session.query(ResearchSnapshotDB).count() == 1
+    assert get_records_for_date(db_session, PRIOR)[0].atm_iv == 0.4
 
 
 def test_date_comparison_null_method_and_unrelated_config(

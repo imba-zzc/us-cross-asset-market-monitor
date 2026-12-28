@@ -13,7 +13,7 @@ from ..analytics.positioning_engine import (
 from ..analytics.quality import finite_or_none, positive
 from ..config import settings, CHART_VERSION
 from ..db.cds_repository import get_cds_observations
-from ..db.liquidity_repository import known_macro_series, get_liquidity_series_map
+from ..db.liquidity_repository import known_macro_series, get_liquidity_series_map, historical_macro_series
 from ..db.models import OptionSkewRecordDB
 from ..db.positioning_repository import get_cta_series_map, get_cftc_series_map
 from ..db.replay import ResearchClock, research_session
@@ -114,12 +114,14 @@ def _overlays(db, items, start, end):
     return events
 
 
-def _macro(db, strict, clock, start, end, items, events):
-    raw = (
-        known_macro_series(db, clock.cutoff)
-        if strict
-        else get_liquidity_series_map(db, MACRO, start, end)
-    )
+def _macro(db, mode, clock, start, end, items, events):
+    strict = mode == "strict"
+    if strict:
+        raw = known_macro_series(db, clock.cutoff)
+    elif mode == "revised":
+        raw = historical_macro_series(db, clock.cutoff, MACRO, start, end)
+    else:
+        raw = get_liquidity_series_map(db, MACRO, start, end)
     # The dashboard permits older TGA / RRP components. Require exact inputs for the chart.
     dates = {
         sid: {
@@ -187,7 +189,7 @@ def _read(db, params, clock, start, end, items, events):
         return [s for s in items if s["module"] == module]
 
     if macro := group("liquidity"):
-        _macro(db, strict, clock, first, last, macro, events)
+        _macro(db, params.mode, clock, first, last, macro, events)
     if strict:
         return
     if opts := group("options"):

@@ -22,6 +22,7 @@ import { resolveChartColor } from '../../lib/theme';
 export type ScaleMode = 'dual' | 'linear' | 'log' | 'indexed' | 'basis';
 
 interface CdsTrendChartProps {
+  archivedDays?: number;
   entities: CdsEntityOverview[];
   series: CdsSeriesPoint[];
   basisSeries?: CdsSeriesPoint[];
@@ -82,7 +83,9 @@ export const CdsTrendChart: React.FC<CdsTrendChartProps> = ({
   lookbackDays,
   onLookbackChange,
   onSelectEntityForAudit,
+  archivedDays,
 }) => {
+  const archived = archivedDays != null;
   const { theme } = useTheme();
   const { t } = useLanguage();
   const isDark = theme === 'dark';
@@ -94,6 +97,7 @@ export const CdsTrendChart: React.FC<CdsTrendChartProps> = ({
   const [annCategory, setAnnCategory] = useState('debt');
 
   useEffect(() => {
+    if (archived) return;
     const controller = new AbortController();
     fetchAnnotations('cds', true, controller.signal)
       .then((items) => {
@@ -101,7 +105,7 @@ export const CdsTrendChart: React.FC<CdsTrendChartProps> = ({
       })
       .catch(() => {});
     return () => controller.abort();
-  }, []);
+  }, [archived]);
 
   const handleAddAnnotation = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -245,7 +249,7 @@ export const CdsTrendChart: React.FC<CdsTrendChartProps> = ({
         <div className="flex flex-wrap items-center gap-2">
           {/* Lookback Selector */}
           <div className="flex items-center p-0.5 rounded-lg bg-slate-200/80 dark:bg-slate-950 border border-slate-300 dark:border-terminal-border font-mono text-[13px]">
-            {LOOKBACK_OPTIONS.map((opt) => (
+            {LOOKBACK_OPTIONS.filter(opt => archivedDays == null || (opt.days > 0 && opt.days <= archivedDays)).map((opt) => (
               <button
                 key={opt.label}
                 onClick={() => onLookbackChange(opt.days)}
@@ -285,7 +289,7 @@ export const CdsTrendChart: React.FC<CdsTrendChartProps> = ({
             ))}
           </div>
 
-          <button
+          {!archived && <button
             type="button"
             onClick={() => setShowAddAnn((p) => !p)}
             className="px-2.5 py-1.5 rounded-lg border border-terminal-border bg-slate-50 dark:bg-[#091020] text-amber-700 dark:text-amber-300 hover:border-amber-500 font-mono text-xs flex items-center gap-1"
@@ -293,7 +297,7 @@ export const CdsTrendChart: React.FC<CdsTrendChartProps> = ({
           >
             <Flag className="w-3.5 h-3.5" />
             {t('标记事件', 'Event')}
-          </button>
+          </button>}
         </div>
       </div>
 

@@ -3,6 +3,7 @@
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
+import json
 
 from sqlalchemy import event, false
 from sqlalchemy.orm import Session, with_loader_criteria
@@ -116,6 +117,18 @@ def research_session(parent, clock: ResearchClock, strict: bool):
                     closed.append(day)
                 if closed:
                     predicate &= col.notin_(closed)
+                if model is CdsSpreadRecordDB:
+                    # A daily aggregate cannot be split safely. Withhold it if any
+                    # input is known to have arrived after the requested close.
+                    late = []
+                    for key, audit in db.query(model.id, model.resolution_json).filter(
+                        col == end.isoformat(), model.resolution_json.isnot(None)
+                    ):
+                        stamp = json.loads(audit).get("last_dissemination_at")
+                        if stamp and datetime.fromisoformat(stamp) > clock.cutoff:
+                            late.append(key)
+                    if late:
+                        predicate &= model.id.notin_(late)
             criteria.append(with_loader_criteria(model, predicate))
 
         @event.listens_for(db, "do_orm_execute")

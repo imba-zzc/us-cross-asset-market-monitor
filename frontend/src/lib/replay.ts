@@ -1,14 +1,27 @@
 import { createContext } from 'react';
 import type { Overview, PillarId } from './overviewApi';
 import type { CrossAssetResponse } from '../types/analytics';
+import type { DashboardResponse, PublicConfig } from '../types/dashboard';
+import type { CdsDashboardResponse } from '../types/cds';
+import type { LiquidityDashboardResponse } from '../types/liquidity';
+import type { PositioningDashboardResponse } from '../types/positioning';
+import type { ValuationDashboardResponse } from '../types/valuation';
 
 export type Mode = 'strict' | 'revised';
 export type Module = PillarId | 'analytics';
 export type Snapshot = { id: string; saved_at: string; mode: Mode; as_of_date: string };
+export type ReplayPanels = {
+  options: Pick<DashboardResponse, 'items' | 'valuation_date' | 'summary' | 'skew_score_method'>
+    & Pick<PublicConfig, 'score_thresholds' | 'iv_rank_thresholds'>;
+  credit: CdsDashboardResponse;
+  liquidity: LiquidityDashboardResponse;
+  positioning: PositioningDashboardResponse;
+  valuation: ValuationDashboardResponse;
+};
 export type Reading = {
   module: Module; metric_id: string; symbol: string; name_zh: string; name_en: string;
   unit: string; method_version: string; source: string; observation_date: string | null;
-  published_at?: string; received_at?: string; vintage_date?: string; revision_id?: string;
+  published_at?: string; estimated_release?: string; received_at?: string; vintage_date?: string; revision_id?: string;
   baseline_date?: string; reason: string | null; value: number | null; stale?: boolean; basis?: unknown;
 };
 export type Projection = {
@@ -16,6 +29,7 @@ export type Projection = {
   saved_at?: string; cutoff: string; option_cutoff: string; bond_cutoff: string; equity_cutoff: string;
   option_source: string; warnings: Record<Module, string>; config: Record<string, unknown>;
   overview: Overview; readings: Record<string, Reading>;
+  panels?: ReplayPanels;
   cross: (CrossAssetResponse & {scan_archive: Record<string, CrossAssetResponse['scan_detail']>}) | null;
 };
 export type Difference = {fingerprint_a: string; saved_at_b?: string; mode_b: Mode; a: string; b: string; readings: Record<string, {
@@ -52,7 +66,7 @@ export function updateResearch(path: string, params: Query, changes: Record<stri
 
 export const lookup = (params: Query) => {
   const day = params.get('as_of_date') ?? '';
-  const mode = params.get('replay') ?? 'strict';
+  const mode = params.get('replay') ?? 'revised';
   const id = params.get('snapshot');
   const days = Number(params.get('lookback')) > 0 ? params.get('lookback')! : '180';
   if (mode === 'snapshot' || id != null) {

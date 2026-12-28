@@ -10,7 +10,8 @@ from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.orm import Session
 
 from .models import MacroLiquidityRecordDB, MacroVersionDB
-from ..analytics.market_calendar import US_EASTERN, add_us_business_days
+from ..analytics.market_calendar import US_EASTERN, add_us_business_days, is_us_bond_business_day
+from ..config import settings
 from ..models.liquidity import LiquidityRawPoint, MacroVintage
 
 logger = logging.getLogger(__name__)
@@ -90,6 +91,52 @@ def known_macro_series(db: Session, cutoff: datetime.datetime):
         )
         grouped.setdefault(sid, []).append(point)
     return grouped
+
+
+def scheduled_release(sid, observation):
+    rule = settings.REPLAY_RELEASE_RULES.get(sid)
+    if rule is None:
+        return None
+    lag, hour, minute = rule
+    day = datetime.date.fromisoformat(observation) + datetime.timedelta(days=lag)
+    # Chicago Fed moves its weekly release to Thursday for an early-week holiday.
+    if sid in ("fred_nfci", "fred_anfci") and any(
+        not is_us_bond_business_day(day - datetime.timedelta(days=i)) for i in range(3)
+    ):
+        day += datetime.timedelta(days=1)
+    while not is_us_bond_business_day(day):
+        day += datetime.timedelta(days=1)
+    return datetime.datetime.combine(day, datetime.time(hour, minute), US_EASTERN)
+
+
+def historical_macro_series(db, cutoff, series_ids=None, start_date=None, end_date=None):
+    """Use actual vintages first. Never fill a withheld release with the latest CSV."""
+    day = cutoff.astimezone(US_EASTERN).date().isoformat()
+    end = min(day, end_date or day)
+    raw = get_liquidity_series_map(db, series_ids, start_date, end)
+    v = MacroVersionDB
+    evidence = db.query(v.series_id, v.observation_date).filter(
+        v.observation_date <= end,
+        (v.published_at.isnot(None) | v.vintage_date.isnot(None)),
+    )
+    if series_ids:
+        evidence = evidence.filter(v.series_id.in_(series_ids))
+    if start_date:
+        evidence = evidence.filter(v.observation_date >= start_date)
+    versioned = set(evidence.distinct())
+    known = known_macro_series(db, cutoff) if versioned else {}
+    result = {}
+    for sid in sorted(raw.keys() | known.keys()):
+        points = {p.obs_date: p for p in known.get(sid, []) if (sid, p.obs_date) in versioned}
+        for point in raw.get(sid, []):
+            if (sid, point.obs_date) in versioned:
+                continue
+            scheduled = scheduled_release(sid, point.obs_date)
+            if scheduled is None or scheduled <= cutoff:
+                points[point.obs_date] = point
+        if points:
+            result[sid] = [points[d] for d in sorted(points)]
+    return result
 
 
 def upsert_liquidity_points(db: Session, points: Sequence[LiquidityRawPoint]) -> int:

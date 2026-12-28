@@ -336,6 +336,18 @@ class RefreshService:
             with self._lock:
                 self.progress.status_message = "Saving results to database..."
             upsert_records(db, records, only_missing=only_missing)
+            if records and settings.AUTO_EOD_SNAPSHOT:
+                # Market rows have committed. Archival failure must never undo an EOD update.
+                try:
+                    from ..analytics.market_calendar import us_eastern_today
+                    from ..db.replay import ResearchClock
+                    from .replay_service import capture_eod
+                    capture_eod(db, ResearchClock.at(us_eastern_today()), valuation_date)
+                except Exception as exc:
+                    db.rollback()
+                    logger.warning("EOD snapshot failed: %s", type(exc).__name__)
+                    with self._lock:
+                        self.progress.warnings.append("eod_snapshot_failed")
 
         with self._lock:
             self.progress.status = "completed"

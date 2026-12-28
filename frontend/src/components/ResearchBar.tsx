@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { History, RotateCcw, Columns2 } from 'lucide-react';
 import { historical, Query, replayRequest, researchToday, Snapshot } from '../lib/replay';
 import { useLanguage } from './LanguageProvider';
+import { useMarketRefresh } from './MarketRefreshProvider';
 
 export type Navigate = (changes: Record<string,string> | null) => void;
 export const control = 'min-w-0 rounded-md border border-terminal-border bg-terminal-bg px-2 py-1.5 text-xs text-slate-800 dark:text-slate-100';
@@ -12,7 +13,7 @@ export function ResearchBar({params, navigate}: {params: Query; navigate: Naviga
   const {t} = useLanguage();
   const active = historical(params);
   const saved = params.get('snapshot') || '';
-  const mode = params.get('replay') || 'strict';
+  const {options: {revision}} = useMarketRefresh();
   const day = params.get('as_of_date') || '';
   const other = params.get('compare') || '';
   const [list, setList] = useState<Snapshot[]>([]);
@@ -26,8 +27,8 @@ export function ResearchBar({params, navigate}: {params: Query; navigate: Naviga
       if (!controller.signal.aborted) setList(items);
     }).catch(() => { if (!controller.signal.aborted) setFailed(true); });
     return () => controller.abort();
-  }, [saved,active]);
-  const describe = (v: string) => v === 'strict' ? t('当时可知','As known') : t('当前修订','Revised today');
+  }, [saved,active,revision]);
+  const describe = (v: string) => v === 'strict' ? t('严格回放','Strict replay') : t('历史回看','History');
   const options = list.map(s => <option key={s.id} value={s.id}>
     {s.as_of_date} · {describe(s.mode)} · {s.saved_at.slice(0,19).replace('T',' ')} UTC · {s.id.slice(0,6)}
   </option>);
@@ -39,23 +40,16 @@ export function ResearchBar({params, navigate}: {params: Query; navigate: Naviga
     ? 'border-amber-500/40 bg-amber-100 text-amber-950 dark:bg-[#302514] dark:text-amber-200'
     : 'border-terminal-border text-slate-600 dark:text-slate-400')}>
     <div className="mx-auto flex max-w-[1600px] flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-1.5 xl:px-5">
-      <strong className={label}><History size={15}/>{active ? t('历史回放 · 只读','HISTORY · READ ONLY') : t('最新','Latest')}</strong>
+      <strong className={label}><History size={15}/>{active
+        ? (saved ? t('本机快照','Local snapshot') : describe(params.get('replay') || 'revised')) + t(' · 只读',' · Read only')
+        : t('最新','Latest')}</strong>
       <label className={label}>{t('研究日','Research date')} ET
         <input className={control} type="date" min="1900-01-01" max={today} value={day}
-          onChange={e => { if (e.target.value) navigate({as_of_date:e.target.value, snapshot:'', replay:mode==='revised'?'revised':'strict'}); }}/>
-      </label>
-      <label className={label}>{t('模式','Mode')}
-        <select className={control} value={active ? mode : ''} onChange={e => {
-          const v = e.target.value;
-          if (!v) navigate(null);
-          else if (v === 'snapshot') choose(list[0].id);
-          else navigate({replay:v, as_of_date:day || today, snapshot:''});
-        }}>
-          <option value="">{t('最新','Latest')}</option>
-          <option value="strict">{describe('strict')}</option>
-          <option value="revised">{describe('revised')}</option>
-          <option value="snapshot" disabled={!list.length}>{t('本机快照','Local snapshot')}</option>
-        </select>
+          onFocus={() => setToday(researchToday())}
+          onChange={e => {
+            if (e.target.validity.badInput) return;
+            navigate(e.target.value ? {as_of_date:e.target.value, snapshot:'', replay:'revised'} : null);
+          }}/>
       </label>
       <select className={control+' max-w-[215px]'} aria-label={t('打开本机快照','Open local snapshot')} value={saved}
         disabled={!list.length} onChange={e => choose(e.target.value)}>

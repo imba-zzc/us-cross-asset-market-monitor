@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import { useContext, useEffect, useState } from 'react';
-import { Archive, ChevronRight, CircleAlert } from 'lucide-react';
+import { Archive, ChevronRight } from 'lucide-react';
+import { HistoricalDashboard } from './ReplayPanels';
 import { useLanguage } from './LanguageProvider';
 import { control, Navigate } from './ResearchBar';
 import { accent, muted, number, PillarGrid, ScanSummary } from './OverviewPanels';
@@ -28,6 +29,8 @@ const messages: Record<string,[string,string]> = {
   current_universe:['使用当前研究池，过往结果可能受幸存者偏差影响。','Current universe. Historical results may have survivorship bias.'],
   recomputed_tape_date:['按债市交易日使用当前重算的公开成交结果，文件日无法证明具体发布时间。','Recomputed public tapes on bond sessions. File dates do not establish publication times.'],
   latest_revisions:['按观测日回看当前修订值，可能包含之后公布的数据。','Current revisions by observation date may include later releases.'],
+  release_schedule:['优先使用已核实版本。部分发布时间按日程估算，其他无凭据的序列按观测日截断，可能包含事后信息。','Verified releases take priority. Scheduled times are estimates. Other unverified series use observation dates and may include later information.'],
+  dated_tape:['过滤已知在截止后披露的日汇总。旧成交文件可能缺少发布时间，利率可能已修订。','Daily aggregates with known late disclosures are withheld. Legacy tapes can lack timestamps and rates may be revised.'],
   current_constituents:['按当时可用的财报及完整周收盘估值。当前成分股有幸存者偏差，价格与汇率可能已修订。','Completed weeks and as-filed accounts. Current constituents introduce survivorship bias. Prices and FX can be revised.'],
   verified_releases_only:['仅含日终 CTA。CFTC 只纳入截至研究时点已核实发布的报告，报告日不代表发布日期。','End-of-day CTA only. CFTC requires a verified release by the cutoff. Report dates differ from publication dates.'],
   report_publication_unverified:['缺少已核实发布的 CFTC 报告','No verified CFTC release'],
@@ -58,6 +61,9 @@ function Provenance({row}: {row:Reading}) {
   return <div className="max-w-sm break-words">
     <p>{row.source} · {row.method_version}</p>
     {row.published_at && <p>{t('发布','Published')} {row.published_at}</p>}
+    {row.estimated_release && <p>{t('预计发布（未核实）','Scheduled (unverified)')} {row.estimated_release}</p>}
+    {row.metric_id==='input' && !row.published_at && !row.vintage_date && !row.estimated_release &&
+      <p>{t('仅有观测日，发布时间未知','Observation date only. Publication unknown.')}</p>}
     {row.vintage_date && <p>{t('版本日','Vintage day')} {row.vintage_date}</p>}
     {row.received_at && <p>{t('接收','Received')} {row.received_at}</p>}
     {row.revision_id && <p className="break-all">{t('修订','Revision')} {row.revision_id}</p>}
@@ -199,6 +205,9 @@ export default function ReplayWorkspace({path,params,navigate}: {path:string;par
   </div>;
   const {cross,mode} = data;
   const stored = !!data.snapshot_id;
+  const dashboard = !diff && moduleId && moduleId!=='analytics' && mode==='revised' && data.panels;
+  const ledger = <Ledger key={path+symbol+params.get('indicator')} data={data} diff={diff} module={moduleId}
+    initial={moduleId==='analytics' || !moduleId ? '' : symbol || params.get('indicator') || ''}/>;
   const focus = cross?.pairs.find(p => symbol && [p.option_symbol,p.cds_symbol].includes(symbol.toUpperCase())) ?? cross?.focus_pair;
   const title = !moduleId ? NAV_LABELS[locale].overview : moduleId === 'analytics' ? NAV_LABELS[locale].quantLab : OVERVIEW_LABELS[locale].titles[moduleId];
   const explain = (code:string) => messages[code] ? t(...messages[code]) : code;
@@ -207,7 +216,7 @@ export default function ReplayWorkspace({path,params,navigate}: {path:string;par
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="flex flex-wrap items-center gap-2 text-lg font-bold">{title} <span className={'font-mono '+accent}>A · {data.as_of_date}</span>
           <span className="rounded border border-amber-500/40 px-2 py-1 text-xs text-amber-800 dark:text-amber-300">
-            {stored && t('本机留存 · ','Frozen · ')}{mode==='strict' ? t('当时可知','As known') : t('按当前修订回看','Current revisions')}
+            {stored && t('本机留存 · ','Frozen · ')}{mode==='strict' ? t('严格回放','Strict replay') : t('历史回看','History')}
           </span>
         </h1>
         {stored ? <strong className="break-all font-mono text-xs">{t('本机保存于','Saved locally')} {data.saved_at} · {data.snapshot_id?.slice(0,6)}</strong>
@@ -218,25 +227,31 @@ export default function ReplayWorkspace({path,params,navigate}: {path:string;par
       {status && status!=='saving' && <p role="alert">{status==='changed' ? t('预览后数据有变，请重新读取。','Inputs changed since preview. Reload to review.')
         : t('保存失败','Snapshot save failed')}</p>}
       <div className={'mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs '+muted}>
-        <span>ET · {data.cutoff}</span><span>{t('期权截止','Options through')} {data.option_cutoff}</span>
+        <span title={data.cutoff}>ET · {data.cutoff.slice(0,19).replace('T',' ')}</span><span>{t('期权截止','Options through')} {data.option_cutoff}</span>
         <span>{t('债市截止','Bonds through')} {data.bond_cutoff}</span>
         <span>{data.option_source.replace('Local BSM IV / Delta estimates',t('IV 和 Delta 为本地 BSM 估算','Local BSM IV / Delta estimates'))}</span>
       </div>
       <div className="mt-3 space-y-1 border-t border-terminal-border pt-2 text-xs leading-5">
         <p>{mode==='strict' ? t('以美东截止时刻可核实的发布版本为准，缺少证据的指标显示 N/A。','Only releases verifiable by the Eastern cutoff qualify. Missing evidence gives N/A.')
-          : t('当前库按观测日截断，含事后修订和补录。当前成分股存在幸存者偏差。','The observation cutoff permits later revisions and backfills. Current constituents introduce survivorship bias.')}</p>
+          : t('历史数据可能包含后续修订或补录，当前成分股存在幸存者偏差。','History may include revisions and backfills. Current constituents introduce survivorship bias.')}</p>
+        {mode==='strict' && <button className={accent+' hover:underline'}
+          onClick={()=>navigate({replay:'revised',as_of_date:data.as_of_date,snapshot:'',compare:''})}>
+          {t('按此日期查看历史看板','Open historical dashboard for this date')} →
+        </button>}
+        {stored && mode==='revised' && !data.panels && <p>{t('此旧快照仅保存读数，不用当前数据补图。','This older snapshot contains readings only. Charts are not reconstructed.')}</p>}
         {moduleId && <p className={accent}>{explain(data.warnings[moduleId])}</p>}
         <details className={muted}><summary className="cursor-pointer">{t('口径、配置与停用项目','Methods, configuration and disabled features')} · {data.version}</summary>
+          <p>{t('历史只读。刷新、编辑、日历、组合、自选和未留存的明细停用。','Read only. Refresh, editing, calendar, portfolio, watchlists and unarchived details are disabled.')}</p>
           {Object.entries(data.warnings).map(([id,code]) => <p key={id}>{id==='analytics'? NAV_LABELS[locale].quantLab : OVERVIEW_LABELS[locale].titles[id as Exclude<Module,'analytics'>]} · {explain(code)}</p>)}
           <pre className="mt-2 max-h-48 overflow-auto rounded bg-terminal-bg p-2">{JSON.stringify(data.config,null,2)}</pre>
         </details>
       </div>
     </section>
-    <div className={'flex items-start gap-2 text-xs '+muted}><CircleAlert className="shrink-0" size={15}/>
-      {t('历史只读。刷新、预警和设置已停用。日历、组合、自选组、合约明细和其他分析工具没有同口径快照。','Read-only history. Refresh, alerts and settings are disabled. Calendar, portfolio, watchlists, contract details and other tools lack matching snapshots.')}</div>
+    {dashboard && <HistoricalDashboard key={path+symbol+params.get('indicator')} module={moduleId}
+      panels={dashboard} initial={symbol || params.get('indicator') || ''}/>}
     {diff && <p className={'terminal-panel rounded-lg p-3 font-mono '+accent}>
       B · {diff.b} · {diff.saved_at_b ? t('本机保存于 ','Saved locally ')+diff.saved_at_b : t('重新计算','Recomputed')}
-      {' · '}{diff.mode_b === 'strict' ? t('当时可知','As known') : t('当前修订','Revised today')}
+      {' · '}{diff.mode_b === 'strict' ? t('严格回放','Strict replay') : t('历史回看','History')}
     </p>}
     {moduleId==='analytics' && <Link className={accent+' inline-block hover:underline'}
       href={updateResearch(path,params,{tab:charts?'cross-asset':'charts'})}>
@@ -251,7 +266,9 @@ export default function ReplayWorkspace({path,params,navigate}: {path:string;par
         initialMetric={params.get('metric') || undefined} select={(s,metric) => navigate({symbol:s,metric})} loading={false}
         lookback={cross.lookback_days} initialLookback={cross.lookback_days} setLookback={stored ? undefined : days => navigate({lookback:String(days)})}/>
       : <div role="status" className="terminal-panel rounded-lg p-5">N/A · {mode==='strict' ? explain(data.warnings.analytics) : t('无同日期权和信用数据','No paired option and credit data')}</div>)}
-    {(!charts || diff) && (moduleId!=='analytics' || cross || diff) && <Ledger key={path+symbol+params.get('indicator')} data={data} diff={diff} module={moduleId}
-      initial={moduleId==='analytics' || !moduleId ? '' : symbol || params.get('indicator') || ''}/>}
+    {(!charts || diff) && (moduleId!=='analytics' || cross || diff) && (dashboard
+      ? <details className="space-y-2"><summary className={'cursor-pointer py-2 '+accent}>
+          {t('观测、来源与缺失原因','Observations, sources and missing data')}</summary>{ledger}</details>
+      : ledger)}
   </main>;
 }

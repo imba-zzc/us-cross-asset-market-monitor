@@ -4,13 +4,13 @@ from datetime import date
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
-from fastapi.encoders import jsonable_encoder
 from sqlalchemy.orm import Session
 
 from ..db.database import get_db
+from ..config import REPLAY_DEFAULT_LOOKBACK
 from ..db.models import ResearchSnapshotDB
 from ..db.replay import ResearchClock
-from ..services.replay_service import compare, freeze, load_snapshot, project, _digest
+from ..services.replay_service import compare, freeze, load_snapshot, build_view
 
 
 def no_cache(response: Response):
@@ -28,17 +28,14 @@ def _view(db, day, mode, lookback):
         clock = ResearchClock.at(day)
     except ValueError:
         raise HTTPException(422, "invalid_research_date") from None
-    data = jsonable_encoder(project(db, clock, mode, lookback))
-    # Intraday the right edge advances between preview and POST. Verify the actual readings too.
-    data["fingerprint"] = _digest({k: v for k, v in data.items() if k != "cutoff"})
-    return data
+    return build_view(db, clock, mode, lookback)
 
 
 @router.get("")
 def replay(
     as_of_date: date,
     mode: Mode = "strict",
-    lookback_days: int = Query(180, ge=1, le=730),
+    lookback_days: int = Query(REPLAY_DEFAULT_LOOKBACK, ge=1, le=730),
     db: Session = Depends(get_db),
 ):
     return _view(db, as_of_date, mode, lookback_days)
@@ -48,7 +45,7 @@ def replay(
 def save(
     as_of_date: date,
     mode: Mode = "strict",
-    lookback_days: int = Query(180, ge=1, le=730),
+    lookback_days: int = Query(REPLAY_DEFAULT_LOOKBACK, ge=1, le=730),
     fingerprint: str | None = None,
     db: Session = Depends(get_db),
 ):
@@ -82,7 +79,7 @@ def difference(
     a: str,
     b: str,
     mode: Mode = "strict",
-    lookback_days: int = Query(180, ge=1, le=730),
+    lookback_days: int = Query(REPLAY_DEFAULT_LOOKBACK, ge=1, le=730),
     db: Session = Depends(get_db),
 ):
     def resolve(ref):

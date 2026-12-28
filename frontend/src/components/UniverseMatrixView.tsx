@@ -19,6 +19,7 @@ interface UniverseMatrixViewProps {
   watchlist?: Set<string>;
   valuationDate?: string | null;
   forceMock?: boolean;
+  archived?: boolean;
 }
 
 interface RegimeDef {
@@ -135,6 +136,7 @@ export const UniverseMatrixView: React.FC<UniverseMatrixViewProps> = ({
   watchlist,
   valuationDate,
   forceMock = false,
+  archived = false,
 }) => {
   const { theme } = useTheme();
   const { isZh, t } = useLanguage();
@@ -147,7 +149,7 @@ export const UniverseMatrixView: React.FC<UniverseMatrixViewProps> = ({
 
   useEffect(() => {
     setTrajectories({});
-    if (forceMock || trailDays === 0) {
+    if (archived || forceMock || trailDays === 0) {
       return;
     }
     const controller = new AbortController();
@@ -159,7 +161,7 @@ export const UniverseMatrixView: React.FC<UniverseMatrixViewProps> = ({
       })
       .catch(() => {});
     return () => controller.abort();
-  }, [valuationDate, trailDays, forceMock, scoreMethod]);
+  }, [valuationDate, trailDays, forceMock, scoreMethod, archived]);
 
   const validPoints = useMemo(() => {
     return records.filter(
@@ -227,7 +229,7 @@ export const UniverseMatrixView: React.FC<UniverseMatrixViewProps> = ({
             </h2>
           </div>
           <div className="flex items-center gap-2">
-            {!forceMock && (
+            {!forceMock && !archived && (
               <div className="flex items-center p-0.5 rounded bg-slate-100 dark:bg-slate-900 border border-terminal-border font-mono text-[11px]">
                 <span className="px-1.5 text-slate-500 flex items-center gap-1">
                   <Route className="w-3 h-3" />

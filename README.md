@@ -6,7 +6,7 @@
 
 [简体中文](README.zh-CN.md) · [Downloads](#desktop-downloads) · [Quick start](#quick-start) · [Gallery](docs/gallery.md) · [Data sources](docs/installation.md#data-configuration) · [Methods](docs/methodology.md) · [API](docs/api.md) · [MCP](docs/mcp.md)
 
-[![v0.2.0](https://img.shields.io/badge/version-v0.2.0-087f8c)](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/tag/v0.2.0)
+[![v0.2.1](https://img.shields.io/badge/version-v0.2.1-087f8c)](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/tag/v0.2.1)
 [![CI](https://github.com/imba-zzc/us-cross-asset-market-monitor/actions/workflows/ci.yml/badge.svg)](https://github.com/imba-zzc/us-cross-asset-market-monitor/actions/workflows/ci.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-208778)](LICENSE)
 ![Python 3.13](https://img.shields.io/badge/Python-3.13-3572a5)
@@ -22,14 +22,14 @@ Run the dashboard in a browser, on Windows x64 or on an Apple Silicon Mac. The i
 
 | Platform | Download | Verify | Installation |
 |---|---|---|---|
-| Windows x64 | **[Portable ZIP](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/download/v0.2.0/USCrossAssetMarketMonitor-v0.2.0-windows-x64.zip)** | [SHA-256](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/download/v0.2.0/SHA256.txt) | Extract the entire folder and run `USCrossAssetMarketMonitor.exe`. Requires Microsoft Edge WebView2. |
-| macOS 15+ · Apple Silicon | **[DMG](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/download/v0.2.0/USCrossAssetMarketMonitor-v0.2.0-macos-arm64.dmg)** | [SHA-256](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/download/v0.2.0/SHA256-macos-arm64.txt) | Open the image and drag `USCrossAssetMarketMonitor.app` to Applications. |
+| Windows x64 | **[Portable ZIP](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/download/v0.2.1/USCrossAssetMarketMonitor-v0.2.1-windows-x64.zip)** | [SHA-256](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/download/v0.2.1/SHA256.txt) | Extract the entire folder and run `USCrossAssetMarketMonitor.exe`. Requires Microsoft Edge WebView2. |
+| macOS 15+ · Apple Silicon | **[DMG](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/download/v0.2.1/USCrossAssetMarketMonitor-v0.2.1-macos-arm64.dmg)** | [SHA-256](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/download/v0.2.1/SHA256-macos-arm64.txt) | Open the image and drag `USCrossAssetMarketMonitor.app` to Applications. |
 
 Both packages include the runtime. Verify the checksum before opening the download. The Windows app is unsigned. The Mac app uses an ad-hoc signature without Apple notarization, so Gatekeeper may block it.
 
-[v0.2.0 release notes](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/tag/v0.2.0) · [Desktop build source](https://github.com/imba-zzc/us-cross-asset-market-monitor/tree/v0.2.0) · [Windows verification](docs/installation.md#windows-desktop) · [Mac installation](docs/macos.md#install-and-run) · [Mac verification report](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/download/v0.2.0/verification-macos-arm64.json)
+[v0.2.1 release notes](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/tag/v0.2.1) · [Desktop build source](https://github.com/imba-zzc/us-cross-asset-market-monitor/tree/v0.2.1) · [Windows verification](docs/installation.md#windows-desktop) · [Mac installation](docs/macos.md#install-and-run) · [Mac verification report](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/download/v0.2.1/verification-macos-arm64.json)
 
-Before upgrading, close the app and [back up your database and settings](docs/replay.md#备份与恢复). In v0.2.0, choose **EN → Overview → Try the cross-asset case** to explore the new tools offline without credentials.
+Before upgrading, close the app and [back up your database and settings](docs/replay.md#备份与恢复). In v0.2.1, choose **EN → Overview → Try the cross-asset case** to explore the new tools offline without credentials.
 
 ## Preview
 
@@ -112,7 +112,9 @@ The [slice study](docs/methodology.md#eod-slices-v1) also shows B's smiles, ATM,
 
 ### Replay a date and compare two snapshots
 
-Select **Research date** in the header. **As known** uses verifiable releases through the Eastern cutoff. Unversioned inputs give N/A. **Revised today** uses the current local history, including later corrections and current constituents. **Save local snapshot A** freezes that projection with its settings, sources and coverage. Pick a second date or a saved snapshot under **Compare B**. Only comparable observations give a signed B − A. The save timestamp is shown separately from the research date.
+Select today or an earlier date in the **Research date** calendar (Eastern time) to open read-only historical dashboards. Clear the date to return to the latest view. Compare a date or frozen snapshot under **Compare B**. Only compatible readings give a signed B − A. Existing `replay=strict` links and strict snapshots remain available.
+
+History prefers documented macro vintages and uses estimated release schedules for selected unversioned series. Known late CDS disclosures withhold the affected daily aggregate. Later revisions, backfills and current constituents can still bias results. Successful writes for the current delayed options session automatically freeze the five dashboards as available at capture time. Identical automatic captures are deduplicated. Set `AUTO_EOD_SNAPSHOT=false` to disable this. **Save local snapshot A** always creates a separate copy.
 
 Review the [five-market availability table](docs/methodology.md#historical-research-clock), [local A/B walkthrough](docs/replay.md) and [backup procedure](docs/api.md#upgrading-a-local-database) before upgrading. Historical reads never start provider jobs. **THETADATA FREE EOD · 1-DAY DELAYED** applies throughout. IV and Delta are local BSM estimates.
 

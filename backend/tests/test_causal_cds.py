@@ -39,6 +39,20 @@ def provider():
     return p
 
 
+def test_replay_excludes_same_day_late_tape(provider, db_session, api_client):
+    trades = [B, replace(B, disseminated_at="2025-04-02T20:00:01Z")]
+    tape = provider.encode_tapes(trades)[("ORCL", "2025-04-02")]
+    obs = provider.resolve_daily_observations([A, *provider.decode_tape(tape)])
+    upsert_cds_observations(db_session, obs)
+    def panel(day):
+        response = api_client.get("/api/replay", params={"as_of_date": day, "mode": "revised"})
+        return response.json()["panels"]["credit"]["as_of_date"]
+
+    assert panel("2025-04-02") == "2025-03-21"
+    assert panel("2025-04-03") == "2025-04-02"
+    assert get_cds_observations(db_session)[-1].trade_date == "2025-04-02"
+
+
 def test_orcl_future_invariance_and_incremental(provider, db_session):
     solve = provider.resolve_daily_observations
     old = solve([A, U])[-1]

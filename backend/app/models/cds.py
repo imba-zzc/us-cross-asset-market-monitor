@@ -36,6 +36,7 @@ class CdsSampleTrade(BaseModel):
 
 
 class CdsDailyObservation(BaseModel):
+    last_dissemination_at: Optional[str] = None
     mode: Literal["causal"] = "causal"
     method_version: Literal["cds-v2"] = "cds-v2"
     direct_anchor_bps: Optional[float] = None

@@ -39,6 +39,7 @@ import { useTheme } from '../ThemeProvider';
 import { useLanguage } from '../LanguageProvider';
 
 interface CtaPositioningPanelProps {
+  archived?: boolean;
   compositeCard: CtaContractCard | null;
   contracts: CtaContractCard[];
   defaultHistory: Record<string, CtaHistoryPoint[]>;
@@ -84,6 +85,7 @@ export const CtaPositioningPanel: React.FC<CtaPositioningPanelProps> = ({
   reportMode,
   assetFilter,
   onAssetFilterChange,
+  archived = false,
 }) => {
   const { theme } = useTheme();
   const { isZh, t } = useLanguage();
@@ -104,7 +106,7 @@ export const CtaPositioningPanel: React.FC<CtaPositioningPanelProps> = ({
 
   // Fetch non-preloaded CTA symbol history on demand
   useEffect(() => {
-    if (defaultHistory[selectedSymbol] || fetchedHistory[selectedSymbol]) return;
+    if (archived || defaultHistory[selectedSymbol] || fetchedHistory[selectedSymbol]) return;
     let cancelled = false;
     setLoadingSymbol(true);
     fetchCtaHistory(selectedSymbol, lookbackDays, reportMode)
@@ -122,7 +124,7 @@ export const CtaPositioningPanel: React.FC<CtaPositioningPanelProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [selectedSymbol, defaultHistory, fetchedHistory, lookbackDays, reportMode]);
+  }, [selectedSymbol, defaultHistory, fetchedHistory, lookbackDays, reportMode, archived]);
 
   const cardBySymbol = useMemo(() => {
     const map: Record<string, CtaContractCard> = {};
@@ -158,10 +160,11 @@ export const CtaPositioningPanel: React.FC<CtaPositioningPanelProps> = ({
         <div>
           <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
             <Radar className="w-5 h-5 text-amber-500" />
-            {t('一、CTA 实时仓位、历史走势与未来一周资金流推演', '1. Systematic CTA Live Positioning, History & 1W Flow Scenarios')}
+            {archived ? t('CTA 日终仓位、历史走势与情景推演', 'CTA closing positions, history and scenarios')
+              : t('一、CTA 实时仓位、历史走势与未来一周资金流推演', '1. Systematic CTA Live Positioning, History & 1W Flow Scenarios')}
           </h2>
           <p className="text-xs font-mono text-slate-500 dark:text-slate-400 mt-0.5">
-            {t(
+            {archived ? t('基于研究日及之前的期货日线数据，仓位为模型估算。','Model estimates from daily futures data through the research date.') : t(
               '基于 Yahoo Finance 真实期货实时/日线行情的多周期趋势跟踪 + 波动率目标缩放模型（模型推算，附 Simplify CTA 实盘持仓与 DBMF/KMLM 基准交叉验证）',
               'Multi-horizon trend-following + vol-targeting model computed strictly on real live Yahoo Futures OHLCV (model-derived, validated vs Simplify CTA book & DBMF/KMLM)'
             )}
@@ -252,7 +255,7 @@ export const CtaPositioningPanel: React.FC<CtaPositioningPanelProps> = ({
                 </div>
               </div>
               <div>
-                <div className="text-[10px] text-slate-500">{t('CTA 实时仓位', 'CTA Live Pos')}</div>
+                <div className="text-[10px] text-slate-500">{archived ? t('CTA 日终仓位','CTA closing position') : t('CTA 实时仓位', 'CTA Live Pos')}</div>
                 <div className={`text-sm font-bold mt-0.5 ${posColorClass(activeCard.cta_position_pct)}`}>
                   {fmtSigned(activeCard.cta_position_pct, '%', 1)}
                 </div>
@@ -299,7 +302,7 @@ export const CtaPositioningPanel: React.FC<CtaPositioningPanelProps> = ({
               </div>
             ) : activeHistory.length === 0 ? (
               <div className="h-[340px] flex items-center justify-center font-mono text-xs text-slate-500">
-                {t('暂无历史数据，请先同步实时行情。', 'No historical data yet. Please run sync.')}
+                {archived ? t('N/A · 没有符合条件的日终记录','N/A · No eligible daily bars') : t('暂无历史数据，请先同步实时行情。', 'No historical data yet. Please run sync.')}
               </div>
             ) : (
               <ResponsiveContainer width="100%" height={350}>
@@ -576,7 +579,7 @@ export const CtaPositioningPanel: React.FC<CtaPositioningPanelProps> = ({
           <div>
             <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
               <Activity className="w-4 h-4 text-amber-500" />
-              {t('全球跨资产 CTA 实时仓位全景矩阵 (点击行切换走势图)', 'Cross-Asset Systematic CTA Positioning Matrix (Click Row to Chart)')}
+              {t('全球跨资产 CTA 仓位矩阵（点击行切换走势图）', 'Cross-Asset Systematic CTA Positioning Matrix (Click Row to Chart)')}
             </h3>
           </div>
           <div className="flex flex-wrap gap-1 font-mono text-xs">
@@ -608,7 +611,7 @@ export const CtaPositioningPanel: React.FC<CtaPositioningPanelProps> = ({
             <thead>
               <tr className="border-b border-terminal-border text-[10px] uppercase tracking-wider text-slate-500">
                 <th className="py-2 pr-3">{t('品种', 'Contract')}</th>
-                <th className="py-2 px-2 text-right">{t('实时价 / 1D%', 'Live Price / 1D')}</th>
+                <th className="py-2 px-2 text-right">{archived ? t('收盘价 / 1D%', 'Close / 1D') : t('实时价 / 1D%', 'Live Price / 1D')}</th>
                 <th className="py-2 px-3 w-48">{t('CTA 仓位 (-100% ~ +100%)', 'CTA Position (-100% ~ +100%)')}</th>
                 <th className="py-2 px-2 text-right">{t('5D / 20D Δ', '5D / 20D Δ')}</th>
                 <th className="py-2 px-2 text-center">{t('短 / 中 / 长', 'Fast / Med / Slow')}</th>
@@ -730,7 +733,7 @@ export const CtaPositioningPanel: React.FC<CtaPositioningPanelProps> = ({
       </div>
 
       {/* Real-Money Institutional CTA Reference Strip (Simplify Official Book + Benchmark ETFs) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      {!archived && <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Official Simplify CTA Live Daily Futures Book */}
         <div className="lg:col-span-7 terminal-panel rounded-2xl p-5">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
@@ -867,7 +870,7 @@ export const CtaPositioningPanel: React.FC<CtaPositioningPanelProps> = ({
             ))}
           </div>
         </div>
-      </div>
+      </div>}
     </section>
   );
 };

@@ -36,6 +36,7 @@ import { useTheme } from '../ThemeProvider';
 import { useLanguage } from '../LanguageProvider';
 
 interface LeveragedFundsPanelProps {
+  archived?: boolean;
   contracts: CftcContractCard[];
   equityAggregate: EquityAggregateCftcPoint[];
   defaultHistory: Record<string, CftcHistoryPoint[]>;
@@ -93,6 +94,7 @@ export const LeveragedFundsPanel: React.FC<LeveragedFundsPanelProps> = ({
   reportMode,
   assetFilter,
   onAssetFilterChange,
+  archived = false,
 }) => {
   const { theme } = useTheme();
   const { isZh, t } = useLanguage();
@@ -127,7 +129,7 @@ export const LeveragedFundsPanel: React.FC<LeveragedFundsPanelProps> = ({
 
   useEffect(() => {
     if (chartView !== 'single') return;
-    if (defaultHistory[selectedSymbol] || fetchedHistory[selectedSymbol]) return;
+    if (archived || defaultHistory[selectedSymbol] || fetchedHistory[selectedSymbol]) return;
     let cancelled = false;
     setLoadingSymbol(true);
     fetchCftcHistory(selectedSymbol, lookbackDays, reportMode)
@@ -145,7 +147,7 @@ export const LeveragedFundsPanel: React.FC<LeveragedFundsPanelProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [chartView, selectedSymbol, defaultHistory, fetchedHistory, lookbackDays, reportMode]);
+  }, [chartView, selectedSymbol, defaultHistory, fetchedHistory, lookbackDays, reportMode, archived]);
 
   const cardBySymbol = useMemo(() => {
     const map: Record<string, CftcContractCard> = {};

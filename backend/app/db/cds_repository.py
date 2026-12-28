@@ -15,7 +15,7 @@ logger = logging.getLogger(__name__)
 def cds_obs_to_db(obs: CdsDailyObservation) -> CdsSpreadRecordDB:
     return CdsSpreadRecordDB(
         direct_anchor_bps=obs.direct_anchor_bps,
-        resolution_json=obs.model_dump_json(include={"anchor_date", "anchor_age_days", "anchor_bps", "confidence", "directions"}),
+        resolution_json=obs.model_dump_json(include={"anchor_date", "anchor_age_days", "anchor_bps", "confidence", "directions", "last_dissemination_at"}),
         symbol=obs.symbol,
         entity_name=obs.entity_name,
         category=obs.category,

@@ -48,6 +48,21 @@ class _RawCdsTrade:
     platform: Optional[str]
     cleared: Optional[str]
     data_source: str
+    disseminated_at: Optional[str] = None
+
+
+def _latest_dissemination(trades):
+    instants = []
+    for trade in trades:
+        if not trade.disseminated_at:
+            continue
+        try:
+            stamp = datetime.datetime.fromisoformat(trade.disseminated_at.strip().replace("Z", "+00:00"))
+            if stamp.tzinfo is not None:
+                instants.append(stamp.astimezone(datetime.timezone.utc))
+        except (ValueError, OverflowError):
+            continue
+    return max(instants).isoformat() if instants else None
 
 
 def resolve_causal_anchor(anchors, target_date, max_age_days):
@@ -310,6 +325,7 @@ class DtccCdsProvider:
                     platform=(row.get("Platform identifier") or "").strip() or None,
                     cleared=(row.get("Cleared") or "").strip() or None,
                     data_source="DTCC_SEC_SBSDR",
+                    disseminated_at=published or None,
                 )
             )
         return trades
@@ -403,6 +419,7 @@ class DtccCdsProvider:
                     platform=(row.get("Platform identifier") or "").strip() or None,
                     cleared=(row.get("Cleared") or "").strip() or None,
                     data_source="DTCC_CFTC_SDR",
+                    disseminated_at=published or None,
                 )
             )
         return trades
@@ -512,7 +529,8 @@ class DtccCdsProvider:
                 r_val, r_src = get_rf(dt)
                 anchor_date, anchor_age, anchor_bps = resolve_causal_anchor(anchors, dt, settings.CDS_ANCHOR_MAX_AGE_DAYS)
                 directions = []
-                audit = dict(anchor_date=anchor_date, anchor_age_days=anchor_age, anchor_bps=anchor_bps,
+                audit = dict(last_dissemination_at=_latest_dissemination(day_trades),
+                             anchor_date=anchor_date, anchor_age_days=anchor_age, anchor_bps=anchor_bps,
                              direct_anchor_bps=anchor_bps if anchor_age == 0 else None)
 
                 # Primary benchmark bucket must remain 5Y [3.75, 5.75] (or 2.5Y-5.85Y fallback)

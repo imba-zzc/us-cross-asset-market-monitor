@@ -704,8 +704,57 @@ test('research navigation carries the selected clock, snapshot and comparison an
   const broken = new URLSearchParams('replay=snapshot&snapshot=');
   assert.ok(historical(broken));
   assert.equal(lookup(broken),'');
+  assert.match(lookup(new URLSearchParams('as_of_date=2025-04-02')),/mode=revised/);
   assert.notEqual(lookup(new URLSearchParams('as_of_date=2025-04-02&replay=strict')),
                   lookup(new URLSearchParams('as_of_date=2025-04-02&replay=revised')));
+});
+
+test('date selection opens history, clearing returns to latest and old strict URLs still resolve',async () => {
+  const {ResearchBar}=require('../src/components/ResearchBar');
+  const {lookup}=require('../src/lib/replay');
+  const saved=global.fetch;
+  global.fetch=async()=>reply([]);
+  try {
+    const changes=[];
+    const latest=await render(ResearchBar,{params:new URLSearchParams(),navigate:x=>changes.push(x)});
+    assert.doesNotMatch(text(latest),/回看今天|Review today/);
+    const calendar=latest.root.findByType('input');
+    assert.equal(calendar.props.type,'date');
+    assert.match(calendar.props.max,/^\d{4}-\d{2}-\d{2}$/);
+    calendar.props.onChange({target:{value:calendar.props.max,validity:{badInput:false}}});
+    assert.deepEqual(changes.pop(),{as_of_date:calendar.props.max,snapshot:'',replay:'revised'});
+    await act(async()=>latest.unmount());
+    const params=new URLSearchParams('as_of_date=2025-04-01&replay=strict');
+    const view=await render(ResearchBar,{params,navigate:x=>changes.push(x)});
+    assert.match(lookup(params),/mode=strict/);
+    assert.equal(view.root.findAllByType('option').filter(o=>o.props.value==='strict').length,0);
+    const date=view.root.findAllByType('input')[0];
+    for(const value of ['2025-04-02','']) date.props.onChange({target:{value,validity:{badInput:false}}});
+    assert.deepEqual(changes,[{as_of_date:'2025-04-02',snapshot:'',replay:'revised'},null]);
+    await act(async()=>view.unmount());
+  } finally {global.fetch=saved;}
+});
+
+test('historical radar, IV and matrix switch locally without fetching live paths',async()=>{
+  const {HistoricalDashboard}=require('../src/components/ReplayPanels');
+  const previous=global.fetch;
+  const calls=[];
+  global.fetch=async url=>{calls.push(url);return reply({});};
+  const row={symbol:'TEST',valuation_date:'2025-04-01',status:'valid',raw_put_skew_vol_points:0,
+    skew_score:0,iv_rank:0,classification:'low',iv_classification:'low',warnings:[],provider:'Offline'};
+  const options={items:[row],valuation_date:row.valuation_date,skew_score_method:'52w_rank',summary:{
+    high:0,balanced:0,low:1,unavailable:0,high_pct:0,balanced_pct:0,low_pct:100,iv_unavailable:0},
+    score_thresholds:{low_max:25,high_min:80},iv_rank_thresholds:{low_max:30,high_min:60}};
+  try {
+    const view=await render(HistoricalDashboard,{panels:{options},module:'options',initial:''});
+    assert.match(text(view),/TEST/);
+    await click(view,'IV rank radar');
+    assert.match(text(view),/TEST/);
+    await click(view,'Matrix');
+    assert.match(text(view),/TEST/);
+    assert.deepEqual(calls,[]);
+    await act(async()=>view.unmount());
+  } finally {global.fetch=previous;}
 });
 
 test('read-only historical ledger uses no latest feeds and distinguishes zero, missing and saved time',async () => {

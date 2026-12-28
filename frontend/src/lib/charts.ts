@@ -114,8 +114,8 @@ export const methods = {
   daily: ['日频', 'Daily'],
   weekly: ['周频', 'Weekly'],
   latest: ['最新缓存', 'Latest cache'],
-  revised: ['当前修订', 'Current revisions'],
-  strict: ['当时可知', 'As known'],
+  revised: ['历史回看', 'History'],
+  strict: ['严格回放', 'Strict replay'],
   snapshot: ['本机快照', 'Local snapshot'],
 } as const;
 export const describe = (t: Translate, k: keyof typeof methods) => t(methods[k][0], methods[k][1]);

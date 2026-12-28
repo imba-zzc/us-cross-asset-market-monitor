@@ -1,6 +1,6 @@
 # US Cross-Asset Market Monitor · 美股跨资产数据看板图集
 
-[English](../README.md) · [简体中文](../README.zh-CN.md) · [v0.2.0](../CHANGELOG.md) · [Setup / 安装](installation.md)
+[English](../README.md) · [简体中文](../README.zh-CN.md) · [v0.2.1](../CHANGELOG.md) · [Setup / 安装](installation.md)
 
 The dashboard brings five markets together in **Overview**. Check dates, movers, calendar events and coverage before opening a detail view. **Cross-Asset → Extended Tools** contains backtests and portfolio risk. The **Strategy Sandbox** is collapsed in each Options detail drawer.
 

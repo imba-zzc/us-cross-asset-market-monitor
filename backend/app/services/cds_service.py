@@ -284,13 +284,14 @@ class CdsService:
         cdx_hy_bps: Optional[float] = None,
         options_map: Optional[Dict[str, Any]] = None,
         start_date: Optional[str] = None,
+        evaluation: Optional[datetime.date] = None,
     ) -> CdsEntityOverview:
         opt_sym_cand = resolve_options_symbol_for_cds(ent.symbol)
         opt_rec = options_map.get(opt_sym_cand) if options_map else None
 
         changes = cds_changes(obs_list, start=start_date)
         valid = [o for o in obs_list if not exclusion(o) and (not start_date or o.trade_date >= start_date)]
-        model = merton_estimate(paired=False, evaluation=us_eastern_today(), start=start_date, end=as_of_date,
+        model = merton_estimate(paired=False, evaluation=evaluation or us_eastern_today(), start=start_date, end=as_of_date,
                                 rows=valid, option=opt_rec)
         if not valid:
             return CdsEntityOverview(
@@ -438,7 +439,8 @@ class CdsService:
         overview.alert_reasons = credit_alerts(overview)
         return overview
 
-    def get_dashboard(self, db: Session, lookback_days: int = 365) -> CdsDashboardResponse:
+    def get_dashboard(self, db: Session, lookback_days: int = 365, *,
+                      evaluation: Optional[datetime.date] = None) -> CdsDashboardResponse:
         entities = load_cds_entity_configs()
         latest_db_date = get_latest_cds_date(db)
 
@@ -476,7 +478,7 @@ class CdsService:
         options_map: Dict[str, Any] = {}
         try:
             latest_opt_date = get_latest_valuation_date(
-                db, exclude_mock=True, through=previous_us_trading_day(us_eastern_today()).isoformat())
+                db, exclude_mock=True, through=previous_us_trading_day(evaluation or us_eastern_today()).isoformat())
             if latest_opt_date:
                 for rec in get_records_for_date(db, latest_opt_date, exclude_mock=True):
                     if rec.status == "valid":
@@ -493,6 +495,7 @@ class CdsService:
                 cdx_ig_bps=latest_cdx_ig,
                 cdx_hy_bps=latest_cdx_hy,
                 options_map=options_map,
+                evaluation=evaluation,
             )
             for ent in entities
         ]

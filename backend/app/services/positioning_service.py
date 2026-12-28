@@ -9,6 +9,7 @@ import numpy as np
 from sqlalchemy.orm import Session
 
 from ..analytics.quality import positive, finite_or_none
+from ..analytics.market_calendar import US_EASTERN, equity_close, add_us_business_days
 from ..analytics.positioning_engine import (
     build_asset_class_summaries,
     cftc_pct_oi,
@@ -448,9 +449,21 @@ class PositioningService:
         cta_rows: List[Any],
         cftc_rows: List[Any],
         cutoff_date: Optional[str],
+        *, replay: bool = False,
     ) -> List[CtaHistoryPoint]:
-        # Build step-aligned weekly CFTC % OI lookup (each Tuesday report holds forward until next Tuesday)
-        cftc_dates = [r.report_date for r in cftc_rows]
+        # In replay, align the overlay to the first close after a verified release.
+        # The CFTC panel itself still shows the actual positions/report dates.
+        def available(row):
+            if not replay:
+                return row.report_date
+            stamp = datetime.datetime.fromisoformat(settings.CFTC_PUBLICATIONS[row.report_date]).astimezone(US_EASTERN)
+            day = stamp.date()
+            if stamp.time() > equity_close(day):
+                day = add_us_business_days(day, 1)
+            return day.isoformat()
+
+        cftc_rows = sorted(cftc_rows, key=available)
+        cftc_dates = [available(r) for r in cftc_rows]
         cftc_vals = [cftc_pct_oi(r) for r in cftc_rows]
 
         pts: List[CtaHistoryPoint] = []
@@ -568,16 +581,17 @@ class PositioningService:
 
         # Preload default chart histories for instant switching
         cta_default_history: Dict[str, List[CtaHistoryPoint]] = {}
-        for sym in DEFAULT_PRELOAD_CTA_SYMBOLS:
+        for sym in (sorted(cta_map) if as_of_date else DEFAULT_PRELOAD_CTA_SYMBOLS):
             overlay_sym = "ES" if sym == "US_EQ_COMP" else sym
             cta_default_history[sym] = self._build_cta_history_points(
                 cta_map.get(sym, []),
                 cftc_map.get(overlay_sym, []),
                 cutoff_date=cutoff_date,
+                replay=as_of_date is not None,
             )
 
         cftc_default_history: Dict[str, List[CftcHistoryPoint]] = {}
-        for sym in DEFAULT_PRELOAD_CFTC_SYMBOLS:
+        for sym in (sorted(cftc_map) if as_of_date else DEFAULT_PRELOAD_CFTC_SYMBOLS):
             cftc_default_history[sym] = self._build_cftc_history_points(
                 cftc_map.get(sym, []),
                 cutoff_date=cutoff_date,

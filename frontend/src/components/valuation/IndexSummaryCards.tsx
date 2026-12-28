@@ -17,7 +17,7 @@ interface IndexSummaryCardsProps {
   years: number;
   activeMetric: ActiveMetricTab;
   onSelectMetric: (metric: ActiveMetricTab) => void;
-  onInspectIndex: (indexId: ValuationIndexId) => void;
+  onInspectIndex?: (indexId: ValuationIndexId) => void;
 }
 
 const INDEX_ACCENT: Record<
@@ -311,14 +311,14 @@ export const IndexSummaryCards: React.FC<IndexSummaryCardsProps> = ({
                 </span>
               </div>
 
-              <button
+              {onInspectIndex && <button
                 type="button"
                 onClick={() => onInspectIndex(card.index_id)}
                 className="inline-flex items-center gap-1 text-sky-700 dark:text-sky-400 hover:underline font-semibold"
               >
                 <Layers className="w-3 h-3" />
                 {t('审计成分股', 'Audit Constituents')}
-              </button>
+              </button>}
             </div>
           </div>
         );

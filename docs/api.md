@@ -363,6 +363,12 @@ Responses use `Cache-Control: no-store`. Inspect `cutoff` with its offset, `equi
 
 **Browser URLs.** `/liquidity?as_of_date=2025-04-02&replay=strict` and `/analytics?as_of_date=2025-04-02&replay=revised&tab=cross-asset&symbol=ORCL&metric=spot&lookback=180` use the same services. Use `replay=snapshot&snapshot={id}` for local storage. The optional `compare` parameter accepts a date or ID. A mismatched snapshot date fails closed. See [local review and recovery](replay.md).
 
+The browser defaults to `replay=revised` for a selected date, including today. Omitting `mode` on the HTTP API still selects `strict`. Explicit strict URLs and stored IDs keep their original semantics. New revised projections and snapshots include `panels` for options, credit, liquidity, valuation and positioning. They contain read-only chart data and are covered by the fingerprint. Old snapshots without panels stay on their original evidence view. No missing chart is filled from current feeds.
+
+For revised macro inputs, `published_at` and `vintage_date` are retained evidence. `estimated_release` is a schedule estimate only. See [release selection](methodology.md#macro-release-selection). The warnings `release_schedule` and `dated_tape` describe remaining limitations. Different release rules or credit filters prevent affected A/B deltas.
+
+After a successful non-demo options write for the current delayed session, the application also captures the same revised projection with the default scan window. Set `AUTO_EOD_SNAPSHOT=false` to opt out. Identical automatic projections reuse their content identity. A failed capture adds `eod_snapshot_failed` to refresh warnings and leaves committed market data intact. Reads never initiate a capture.
+
 ### Optional release evidence
 
 Run the [upgrade](#upgrading-a-local-database) before the first import. An older v2 file with missing replay tables also gets a verified backup under `--apply`. `missing_replay_tables` reports missing additions. Stop writers, preserve the original database and sidecars, restore the verified backup under a fresh name without old WAL/SHM files, and point `DATABASE_URL` at that copy. Run a dry check before opening it. A backup predating the new tables has no later snapshots.

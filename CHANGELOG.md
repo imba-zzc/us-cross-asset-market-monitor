@@ -1,5 +1,21 @@
 # Changelog
 
+## [v0.2.1](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/tag/v0.2.1) · 2026-12-28
+
+### Historical dashboards
+
+- Pick today or an earlier date in the Eastern research calendar to review all five dashboards. Filter the skew and IV gauges, open the matrix or compare A and B. Clear the date to return to the latest view.
+- Successful updates for the current delayed options session now save a local snapshot of the available dashboards. Identical automatic captures are deduplicated. Set `AUTO_EOD_SNAPSHOT=false` to opt out. Earlier snapshots and explicit strict replay links still work.
+- History now prefers documented macro vintages, estimates release times for selected unversioned series and withholds CDS aggregates with known late disclosures. CFTC overlays respect verified releases. Revisions and current constituents can still bias results. See the [methodology](docs/methodology.md#historical-research-clock).
+
+### 中文更新说明
+
+- 在「研究日 ET」日历选择今天或过去的日期，即可回看五个模块的图表。支持期权雷达筛选、二维矩阵和双日期对比。清空日期即可回到最新。
+- 最新延迟期权日终数据成功入库后，自动保存当时可读取的看板，相同内容自动去重。可通过 `AUTO_EOD_SNAPSHOT=false` 关闭。旧快照和严格回放链接仍可用。
+- 宏观数据优先使用可核实版本，部分缺少证据的序列按公布日程估算。过滤已知披露过晚的 CDS 日汇总，CTA 图上的 CFTC 持仓按核实发布时间对齐。回看仍可能受到事后修订和当前成分股偏差影响。升级前请退出应用并[备份数据库和设置](docs/replay.md#备份与恢复)。
+
+**THETADATA FREE EOD · 1-DAY DELAYED**. IV and Delta are local BSM estimates. IV 和 Delta 均为本地 BSM 估算。
+
 ## [v0.2.0](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/tag/v0.2.0) · 2026-12-27
 
 ### Research and replay

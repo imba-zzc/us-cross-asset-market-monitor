@@ -7,21 +7,24 @@ import hashlib
 import json
 from uuid import uuid4
 import zlib
+from fastapi.encoders import jsonable_encoder
 
 from ..analytics.cds_changes import cds_changes, exclusion
 from ..analytics.liquidity_metrics import build_liquidity_dashboard
 from ..analytics.overview_signals import rank_signals
 from ..analytics.quality import finite_or_none, positive
-from ..config import settings, VALUATION_METHOD_VERSION
+from ..config import settings, VALUATION_METHOD_VERSION, REPLAY_DEFAULT_LOOKBACK
 from ..db.cds_repository import get_cds_observations
-from ..db.liquidity_repository import get_liquidity_series_map, known_macro_series
+from ..db.liquidity_repository import historical_macro_series, known_macro_series, scheduled_release
+from ..db.repository import get_records_for_date
 from ..db.models import IndexConstituentSnapshotDB, ResearchSnapshotDB
 from ..db.replay import ResearchClock, research_session
 from ..db.score_projection import ScorePolicy
 from ..models.liquidity import MacroVintage
 from ..models.metrics import BY_ID, OPTION_SOURCE
 from .analytics_service import get_tri_pillar_overview
-from .cds_service import load_cds_entity_configs
+from .cds_service import cds_service, load_cds_entity_configs
+from .dashboard_service import _build_summary
 from .overview_service import assemble_overview
 from .positioning_service import positioning_service
 from .valuation_service import valuation_service
@@ -113,6 +116,8 @@ def _configuration(db, strict, lookback):
         ):
             members[index].append((cik, ticker))
         config.update(
+            release_rules=settings.REPLAY_RELEASE_RULES,
+            credit_cutoff="known-dissemination-v1",
             options=asdict(ScorePolicy.current()),
             symbols=sorted(settings.tickers),
             credit=sorted(c.symbol for c in load_cds_entity_configs()),
@@ -219,6 +224,9 @@ def _readings(
             mode="json",
             include={"published_at", "vintage_date", "revision_id", "received_at"},
         )
+        if not isinstance(pt, MacroVintage):
+            scheduled = scheduled_release(sid, pt.obs_date)
+            audit["estimated_release"] = scheduled.isoformat() if scheduled else None
         add(
             "liquidity",
             "input",
@@ -349,6 +357,25 @@ def _readings(
     return rows, macro_sources
 
 
+def _panels(db, clock, overview, records, liquidity, valuation, positioning):
+    # Reuse enriched valid rows. Rejected observations still belong in the N/A
+    # count and must not trigger a fallback to another session or the demo feed.
+    day = overview["pillars"]["options"]["date"]
+    universe = set(settings.tickers)
+    items = sorted(
+        (records.get(r.symbol, r) for r in get_records_for_date(db, day, exclude_mock=True)
+         if r.symbol in universe), key=lambda r: r.symbol,
+    ) if day else []
+    return dict(
+        options=dict(valuation_date=day, items=items, summary=_build_summary(items),
+                     skew_score_method=settings.SKEW_SCORE_METHOD,
+                     score_thresholds=dict(low_max=settings.SCORE_LOW_MAX, high_min=settings.SCORE_HIGH_MIN),
+                     iv_rank_thresholds=dict(low_max=settings.IV_RANK_LOW_MAX, high_min=settings.IV_RANK_HIGH_MIN)),
+        credit=cds_service.get_dashboard(db, evaluation=clock.day),
+        liquidity=liquidity, valuation=valuation, positioning=positioning,
+    )
+
+
 def project(parent, clock: ResearchClock, mode, lookback):
     strict = mode == "strict"
     day = clock.day.isoformat()
@@ -357,7 +384,7 @@ def project(parent, clock: ResearchClock, mode, lookback):
         raw = (
             known_macro_series(db, clock.cutoff)
             if strict
-            else get_liquidity_series_map(db, end_date=day)
+            else historical_macro_series(db, clock.cutoff)
         )
         tri = get_tri_pillar_overview(
             db,
@@ -404,8 +431,8 @@ def project(parent, clock: ResearchClock, mode, lookback):
             if strict
             else {
                 "options": "current_universe",
-                "credit": "recomputed_tape_date",
-                "liquidity": "latest_revisions",
+                "credit": "dated_tape",
+                "liquidity": "release_schedule",
                 "valuation": "current_constituents",
                 "positioning": "verified_releases_only",
                 "analytics": "current_universe",
@@ -426,12 +453,41 @@ def project(parent, clock: ResearchClock, mode, lookback):
             overview=overview,
             readings=readings,
             cross=cross,
+            panels=None if strict else _panels(db, clock, overview, records, liquidity, valuation, positioning),
         )
 
 
-def freeze(db, data):
+def build_view(db, clock, mode, lookback):
+    data = project(db, clock, mode, lookback)
+    panels = data.pop("panels")
+    data = jsonable_encoder(data)
+    if panels is not None:
+        data["panels"] = {
+            key: jsonable_encoder(value) if key == "options" else value.model_dump(mode="json")
+            for key, value in panels.items()
+        }
+    # The intraday clock moves between preview and save. Verify the actual data.
+    data["fingerprint"] = _digest({k: v for k, v in data.items() if k != "cutoff"})
+    return data
+
+
+def capture_eod(db, clock, valuation_date):
+    """Only archive the current delayed EOD, never relabel a historical backfill."""
+    if valuation_date != clock.options.isoformat():
+        return None
+    view = build_view(db, clock, "revised", REPLAY_DEFAULT_LOOKBACK)
+    panel = view["panels"]["options"]
+    if panel["valuation_date"] != valuation_date or not any(r["status"] == "valid" for r in panel["items"]):
+        return None
+    identifier = view["fingerprint"][:32]
+    if db.get(ResearchSnapshotDB, identifier):
+        return None
+    return freeze(db, view, identifier=identifier)
+
+
+def freeze(db, data, *, identifier=None):
     row = ResearchSnapshotDB(
-        id=uuid4().hex,
+        id=identifier or uuid4().hex,
         as_of_date=data["as_of_date"],
         mode=data["mode"],
         saved_at=datetime.now(timezone.utc).isoformat(),
@@ -486,6 +542,10 @@ def _policy(config, item):
     if any(k not in config for k in (*keys, "thresholds")):
         return None
     policy = {k: config[k] for k in keys}
+    if module == "liquidity":
+        policy["release_rules"] = config.get("release_rules")
+    if module in ("analytics", "credit"):
+        policy["credit_cutoff"] = config.get("credit_cutoff")
     policy["settings"] = {
         k: v for k, v in config["thresholds"].items() if k.startswith(prefixes)
     }

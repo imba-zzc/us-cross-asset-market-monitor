@@ -33,12 +33,14 @@ import { useLanguage } from '../LanguageProvider';
 import { formatFrequency, getRegimeVisual } from './regimeStyles';
 
 interface LiquidityDetailDrawerProps {
+  archived?: boolean;
   indicator: LiquidityIndicatorCard | null;
   onClose: () => void;
 }
 
 export const LiquidityDetailDrawer: React.FC<LiquidityDetailDrawerProps> = ({
   indicator,
+  archived = false,
   onClose,
 }) => {
   const { theme } = useTheme();
@@ -50,7 +52,7 @@ export const LiquidityDetailDrawer: React.FC<LiquidityDetailDrawerProps> = ({
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (!indicator) {
+    if (!indicator || archived) {
       setDetail(null);
       return;
     }
@@ -63,7 +65,7 @@ export const LiquidityDetailDrawer: React.FC<LiquidityDetailDrawerProps> = ({
       })
       .finally(() => setLoading(false));
     return () => controller.abort();
-  }, [indicator, lookback]);
+  }, [indicator, lookback, archived]);
 
   useEffect(() => {
     if (!indicator) return;
@@ -202,7 +204,7 @@ export const LiquidityDetailDrawer: React.FC<LiquidityDetailDrawerProps> = ({
               {t('历史走势与阈值参考线', 'Historical Trend & Thresholds')} ({activeInd.unit || 'Index'})
             </span>
             <div className="flex items-center gap-1 font-mono text-[11px]">
-              {[90, 365, 730, 1825, 0].map((d) => (
+              {!archived && [90, 365, 730, 1825, 0].map((d) => (
                 <button
                   key={d}
                   type="button"

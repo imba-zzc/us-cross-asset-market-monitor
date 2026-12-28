@@ -7,7 +7,7 @@ interface SummaryCardsProps {
   activeFilter: string;
   onSelectFilter: (filter: string) => void;
   viewMode?: 'skew' | 'iv_rank' | 'matrix';
-  config?: PublicConfig | null;
+  config?: Pick<PublicConfig, 'score_thresholds' | 'iv_rank_thresholds'> | null;
 }
 
 export const SummaryCards: React.FC<SummaryCardsProps> = ({

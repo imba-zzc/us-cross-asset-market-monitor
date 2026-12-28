@@ -6,7 +6,7 @@
 
 [English](README.md) · [客户端下载](#桌面客户端下载) · [快速启动](#快速启动) · [界面图集](docs/gallery.md) · [数据源配置](docs/installation.md#data-configuration) · [计算方法](docs/methodology.md) · [API](docs/api.md) · [MCP](docs/mcp.md)
 
-[![v0.2.0](https://img.shields.io/badge/version-v0.2.0-087f8c)](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/tag/v0.2.0)
+[![v0.2.1](https://img.shields.io/badge/version-v0.2.1-087f8c)](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/tag/v0.2.1)
 [![CI](https://github.com/imba-zzc/us-cross-asset-market-monitor/actions/workflows/ci.yml/badge.svg)](https://github.com/imba-zzc/us-cross-asset-market-monitor/actions/workflows/ci.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-208778)](LICENSE)
 ![Python 3.13](https://img.shields.io/badge/Python-3.13-3572a5)
@@ -22,14 +22,14 @@
 
 | 平台 | 下载 | 校验 | 安装方法 |
 |---|---|---|---|
-| Windows x64 | **[便携版 ZIP](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/download/v0.2.0/USCrossAssetMarketMonitor-v0.2.0-windows-x64.zip)** | [SHA-256](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/download/v0.2.0/SHA256.txt) | 完整解压后运行 `USCrossAssetMarketMonitor.exe`，需要 Microsoft Edge WebView2。 |
-| macOS 15 及以上 · Apple Silicon | **[安装镜像 DMG](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/download/v0.2.0/USCrossAssetMarketMonitor-v0.2.0-macos-arm64.dmg)** | [SHA-256](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/download/v0.2.0/SHA256-macos-arm64.txt) | 打开镜像，将 `USCrossAssetMarketMonitor.app` 拖入「应用程序」。 |
+| Windows x64 | **[便携版 ZIP](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/download/v0.2.1/USCrossAssetMarketMonitor-v0.2.1-windows-x64.zip)** | [SHA-256](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/download/v0.2.1/SHA256.txt) | 完整解压后运行 `USCrossAssetMarketMonitor.exe`，需要 Microsoft Edge WebView2。 |
+| macOS 15 及以上 · Apple Silicon | **[安装镜像 DMG](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/download/v0.2.1/USCrossAssetMarketMonitor-v0.2.1-macos-arm64.dmg)** | [SHA-256](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/download/v0.2.1/SHA256-macos-arm64.txt) | 打开镜像，将 `USCrossAssetMarketMonitor.app` 拖入「应用程序」。 |
 
 两款客户端均内置运行环境。打开下载文件前请先核对校验值。Windows 版未签名，Mac 版仅有 ad-hoc 签名，未经 Apple 公证，可能被 Gatekeeper 拦截。
 
-[v0.2.0 发布说明](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/tag/v0.2.0) · [客户端构建源码](https://github.com/imba-zzc/us-cross-asset-market-monitor/tree/v0.2.0) · [Windows 校验步骤](docs/installation.md#windows-desktop) · [Mac 安装说明](docs/macos.md#安装和首次使用) · [Mac 验证报告](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/download/v0.2.0/verification-macos-arm64.json)
+[v0.2.1 发布说明](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/tag/v0.2.1) · [客户端构建源码](https://github.com/imba-zzc/us-cross-asset-market-monitor/tree/v0.2.1) · [Windows 校验步骤](docs/installation.md#windows-desktop) · [Mac 安装说明](docs/macos.md#安装和首次使用) · [Mac 验证报告](https://github.com/imba-zzc/us-cross-asset-market-monitor/releases/download/v0.2.1/verification-macos-arm64.json)
 
-升级前请关闭应用并[备份数据库和设置](docs/replay.md#备份与恢复)。在 v0.2.0 中选择 **数据总览 → 体验跨资产案例**，无需行情账号或密钥即可离线体验。
+升级前请关闭应用并[备份数据库和设置](docs/replay.md#备份与恢复)。在 v0.2.1 中选择 **数据总览 → 体验跨资产案例**，无需行情账号或密钥即可离线体验。
 
 ## 界面预览
 
@@ -112,7 +112,9 @@ npm run dev
 
 ### 历史回放与双日期对比
 
-顶栏选择美东研究日。「当时可知」只纳入有可靠发布与版本证据的输入，证据不足显示 N/A。「当前修订」按观测日读取当前本地历史，可能包含后续修订、补录和当前成分股。「保存本机快照 A」冻结本次研究结果，单独显示实际保存时间。选择日期或另一份本机快照作为 B，只在口径一致时计算 B − A。
+在顶栏的「研究日 ET」日历中选择今天或过去的日期，直接进入只读历史看板。清空日期或点击「回到最新」可退出。选择日期或本机快照作为 B，可对比同口径读数。原有 `replay=strict` 链接及严格快照仍可打开。
+
+历史回看优先使用可核实的宏观版本，部分缺少发布时间的输入按日程估算。截止后披露的已知信用成交会使相关日汇总暂不可用。历史结果仍可能包含后续修订、补录和当前成分股偏差。成功写入当前延迟期权日终数据后，自动保存当时可读取的五模块看板，可用 `AUTO_EOD_SNAPSHOT=false` 关闭。相同内容的自动快照去重，「保存本机快照 A」每次单独留存。
 
 升级前先看[备份与恢复](docs/replay.md#备份与恢复)。另见[五模块支持表和复核步骤](docs/replay.md)及[回放接口](docs/api.md#historical-research-api)。期权沿用 **THETADATA FREE EOD · 1-DAY DELAYED**，IV 和 Delta 均为本地 BSM 估算。
 

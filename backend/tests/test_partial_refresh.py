@@ -34,8 +34,9 @@ def test_partial_refresh_handles_failure(db_session):
     assert unavail_records[0].skew_score is None
     assert unavail_records[0].classification == "unavailable"
 
-    from app.db.models import OptionSkewRecordDB
+    from app.db.models import OptionSkewRecordDB, ResearchSnapshotDB
     assert db_session.query(OptionSkewRecordDB).count() == 0
+    assert db_session.query(ResearchSnapshotDB).count() == 0
 
 
 def test_future_rate_and_mismatched_underlying_rejected():

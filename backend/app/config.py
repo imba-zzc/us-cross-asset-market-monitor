@@ -4,7 +4,7 @@ import logging
 import os
 import sys
 from pathlib import Path
-from typing import Literal, List, Optional, Dict, Any, Tuple
+from typing import Annotated, Literal, List, Optional, Dict, Any, Tuple
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -21,6 +21,9 @@ CHART_MAX_WINDOW = 252
 CHART_DEFAULT_DAYS = 365
 CHART_DEFAULT_WINDOW = 20
 CHART_DEFAULT_LAG = 5
+REPLAY_DEFAULT_LOOKBACK = 180
+ReleaseRule = Tuple[Annotated[int, Field(ge=0)], Annotated[int, Field(ge=0, le=23)],
+                    Annotated[int, Field(ge=0, le=59)]]
 
 # Fixed numerical guards shared by the original alert and the independent scanner.
 PAIR_STD_EPSILON = 1e-9
@@ -307,6 +310,15 @@ class Settings(BaseSettings):
     ALERT_VRP_ABS_VOL: float = Field(10, gt=0)
     # Actual releases keyed by report date. Never infer a publication from the normal weekly schedule.
     CFTC_PUBLICATIONS: Dict[str, str] = Field(default_factory=dict)
+    AUTO_EOD_SNAPSHOT: bool = True
+    # Calendar days after observation, ET hour/minute. Roll closed release days forward.
+    # A schedule is an estimate, never release evidence for strict research.
+    REPLAY_RELEASE_RULES: Dict[str, ReleaseRule] = Field(default_factory=lambda: {
+        "fred_sofr": (1, 8, 0), "fred_effr": (1, 9, 0),
+        "fred_walcl": (1, 16, 30), "fred_wtregen": (1, 16, 30),
+        "fred_wresbal": (1, 16, 30),
+        "fred_nfci": (5, 8, 30), "fred_anfci": (5, 8, 30),
+    })
     OVERVIEW_HISTORY_DAYS: int = Field(90, ge=1, le=730)
     OVERVIEW_TREND_POINTS: int = Field(12, ge=2, le=100)
     OVERVIEW_RANK_MIN: int = Field(10, ge=2)
